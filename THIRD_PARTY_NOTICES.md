@@ -6739,11 +6739,11 @@ SOFTWARE.
 ### MIT License
 
 Used by:
-- [tyst-app 0.2.1](https://crates.io/crates/tyst-app)
-- [tyst-cli 0.2.1](https://crates.io/crates/tyst-cli)
-- [tyst-core 0.2.1](https://crates.io/crates/tyst-core)
-- [tyst-platform 0.2.1](https://crates.io/crates/tyst-platform)
-- [tyst-runtime 0.2.1](https://crates.io/crates/tyst-runtime)
+- [tyst-app 0.2.2](https://crates.io/crates/tyst-app)
+- [tyst-cli 0.2.2](https://crates.io/crates/tyst-cli)
+- [tyst-core 0.2.2](https://crates.io/crates/tyst-core)
+- [tyst-platform 0.2.2](https://crates.io/crates/tyst-platform)
+- [tyst-runtime 0.2.2](https://crates.io/crates/tyst-runtime)
 - [block2 0.6.2](https://github.com/madsmtm/objc2)
 - [brotli-decompressor 6.0.1](https://github.com/dropbox/rust-brotli-decompressor)
 - [chrono 0.4.45](https://github.com/chronotope/chrono)
@@ -7053,7 +7053,7 @@ Used by:
 - [once_cell 1.21.4](https://github.com/matklad/once_cell)
 - [ordered-stream 0.2.0](https://github.com/danieldg/ordered-stream)
 - [parking 2.2.1](https://github.com/smol-rs/parking)
-- [pin-project-lite 0.2.17](https://github.com/taiki-e/pin-project-lite)
+- [pin-project-lite 0.2.19](https://github.com/taiki-e/pin-project-lite)
 - [piper 0.2.5](https://github.com/smol-rs/piper)
 - [polling 3.11.0](https://github.com/smol-rs/polling)
 - [proc-macro-crate 1.3.1](https://github.com/bkchr/proc-macro-crate)
