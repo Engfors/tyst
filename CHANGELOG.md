@@ -5,6 +5,13 @@ for a version is the text of its GitHub release and of the update notice in Sett
 
 ## Unreleased
 
+Fixes
+- On Omarchy, the dictation pill and the meeting window no longer sit inside a titlebar.
+  Omarchy's hyprbars plugin puts a titlebar on every floating window, and Tyst's rules float both
+  windows. The Lua rules now turn that bar off (`hyprbars:no_bar`) when the plugin is loaded. The
+  pill also gets `no_blur` and `no_shadow`, so no blurred box shows around its transparent area.
+  The meeting window keeps its blur, which its semi-transparent background needs to stay readable.
+
 ## 0.2.2 - 2026-12-06
 
 Security updates since 0.2.1. No behavior changes.

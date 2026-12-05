@@ -8,7 +8,10 @@
 //! which calls upstream `hl.window_rule`. Omarchy's `o.window` is a helper around the same rules.
 //!
 //! `no_initial_focus` keeps a newly shown window from taking the keyboard. `no_focus` is not
-//! set: it would block typing into "Name this meeting". IPC ([`tyst_platform::hyprland`]) places
+//! set: it would block typing into "Name this meeting". The pill is transparent around its card,
+//! so `no_blur` and `no_shadow` keep the compositor from drawing a box behind it; the meeting
+//! card fills its window and keeps both. The Lua file turns off the titlebar Omarchy's hyprbars
+//! plugin puts on every floating window (#77). IPC ([`tyst_platform::hyprland`]) places
 //! the pill, focuses it when dictation needs the keyboard, and saves the meeting window's
 //! position, which a rule cannot remember for a window that hides instead of closing.
 
@@ -67,13 +70,15 @@ pub fn rules_document(source_path: &Path) -> String {
 {meeting}
 {pill}\
 ",
-        meeting = rule_block("tyst-meeting-window", MEETING_TITLE),
-        pill = rule_block("tyst-dictation-pill", PILL_TITLE),
+        meeting = rule_block("tyst-meeting-window", MEETING_TITLE, false),
+        pill = rule_block("tyst-dictation-pill", PILL_TITLE, true),
     )
 }
 
-fn rule_block(name: &str, title: &str) -> String {
+/// `bare`: no blur or shadow behind a window that is transparent around its content.
+fn rule_block(name: &str, title: &str, bare: bool) -> String {
     let class = WINDOW_CLASS.map(|c| format!("    match:class = {c}\n")).unwrap_or_default();
+    let bare = if bare { "    no_blur = on\n    no_shadow = on\n" } else { "" };
     format!(
         "\
 windowrule {{
@@ -84,7 +89,7 @@ windowrule {{
     pin = on
     no_initial_focus = on
     border_size = 0
-}}
+{bare}}}
 ",
         title_re = re2_exact(title),
     )
@@ -108,17 +113,21 @@ pub fn lua_rules_document(dofile_path: &Path) -> String {
 --
 -- A classic config should source hyprland.conf instead. This file is not a hyprland.conf.
 -- no_focus is not set: it would block typing into \"Name this meeting\".
+-- hyprbars:no_bar drops Omarchy's titlebar; no_blur and no_shadow leave no box around the pill.
 
 {meeting}
 {pill}\
 ",
-        meeting = lua_rule("tyst-meeting-window", MEETING_TITLE),
-        pill = lua_rule("tyst-dictation-pill", PILL_TITLE),
+        meeting = lua_rule("tyst-meeting-window", MEETING_TITLE, false),
+        pill = lua_rule("tyst-dictation-pill", PILL_TITLE, true),
     )
 }
 
-fn lua_rule(name: &str, title: &str) -> String {
+fn lua_rule(name: &str, title: &str, bare: bool) -> String {
     let class = WINDOW_CLASS.map(|c| format!(" class = \"{}\",", lua_string(c))).unwrap_or_default();
+    let bare = if bare { "  no_blur = true,\n  no_shadow = true,\n" } else { "" };
+    // Omarchy loads hyprbars and gives every floating window a titlebar. The plugin's rule key is
+    // only set while it is loaded, so a session without it never sees an unknown effect.
     format!(
         "\
 hl.window_rule({{
@@ -128,7 +137,14 @@ hl.window_rule({{
   pin = true,
   no_initial_focus = true,
   border_size = 0,
-}})
+{bare}}})
+if hl.plugin and hl.plugin.hyprbars then
+  hl.window_rule({{
+    name = \"{name}-no-titlebar\",
+    match = {{ title = \"{title}\",{class} }},
+    [\"hyprbars:no_bar\"] = true,
+  }})
+end
 ",
         title = lua_string(&re2_exact(title)),
     )
@@ -237,6 +253,9 @@ mod tests {
         assert!(effects.contains("pin = on"));
         assert!(effects.contains("no_initial_focus = on"));
         assert!(effects.contains("border_size = 0"));
+        assert_eq!(effects.matches("no_blur = on").count(), 1);
+        assert_eq!(effects.matches("no_shadow = on").count(), 1);
+        assert!(effects.split("Tyst Dictation").nth(1).unwrap().contains("no_blur = on"));
         assert!(!effects.lines().any(|l| l.trim_start().starts_with("no_focus")));
         assert_eq!(re2_exact("a.b"), r"^(a\.b)$");
         assert!(BIND_HINT.contains("o.bind(\"CTRL + aring\", \"Dictate\", \"tyst --dictate\")"));
@@ -250,6 +269,11 @@ mod tests {
         assert!(lua.contains("title = \"^(Tyst Dictation)$\""));
         assert!(lua.contains("float = true"));
         assert!(lua.contains("no_initial_focus = true"));
+        assert_eq!(lua.matches("no_blur = true").count(), 1);
+        assert_eq!(lua.matches("no_shadow = true").count(), 1);
+        assert!(lua.split("Tyst Dictation").nth(1).unwrap().contains("no_blur = true"));
+        assert!(lua.contains("if hl.plugin and hl.plugin.hyprbars then"));
+        assert_eq!(lua.matches("[\"hyprbars:no_bar\"] = true").count(), 2);
         assert!(lua.contains(&omarchy_dofile(lua_path)));
         let lua_code: Vec<&str> = lua.lines().filter(|l| !l.trim_start().starts_with("--")).collect();
         let lua_code = lua_code.join("\n");
@@ -272,6 +296,11 @@ mod tests {
                     || t.starts_with("pin ")
                     || t.starts_with("no_initial_focus")
                     || t.starts_with("border_size")
+                    || t.starts_with("no_blur ")
+                    || t.starts_with("no_shadow ")
+                    || t == "if hl.plugin and hl.plugin.hyprbars then"
+                    || t == "[\"hyprbars:no_bar\"] = true,"
+                    || t == "end"
                     || t.starts_with('}')
             }),
             "{hostile_lua}"
