@@ -13,6 +13,7 @@ Security
 - rustix 1.1.6 (RUSTSEC-2026-0486). Earlier 1.x versions could mark unwritten memory as
   initialized when an extended-attribute call was given an empty buffer.
 - cookie 0.18.3 (RUSTSEC-2026-0594) and url 2.5.9 (RUSTSEC-2026-0592), with form_urlencoded 1.2.3.
+- pin-project-lite 0.2.19. 0.2.17 was yanked.
 
 ## 0.2.1 - 2026-11-07
 
