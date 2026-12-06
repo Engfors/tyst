@@ -274,6 +274,19 @@ mod tests {
         assert!(lua.split("Tyst Dictation").nth(1).unwrap().contains("no_blur = true"));
         assert!(lua.contains("if hl.plugin and hl.plugin.hyprbars then"));
         assert_eq!(lua.matches("[\"hyprbars:no_bar\"] = true").count(), 2);
+        // The plugin's key must only ever be set inside the guard, or a session without
+        // hyprbars sees an unknown rule effect.
+        let mut guarded = false;
+        for l in lua.lines().map(str::trim) {
+            match l {
+                "if hl.plugin and hl.plugin.hyprbars then" => guarded = true,
+                "end" => guarded = false,
+                _ if l.contains("hyprbars:no_bar") && !l.starts_with("--") => {
+                    assert!(guarded, "unguarded hyprbars key: {l}\n{lua}")
+                }
+                _ => {}
+            }
+        }
         assert!(lua.contains(&omarchy_dofile(lua_path)));
         let lua_code: Vec<&str> = lua.lines().filter(|l| !l.trim_start().starts_with("--")).collect();
         let lua_code = lua_code.join("\n");
@@ -296,8 +309,8 @@ mod tests {
                     || t.starts_with("pin ")
                     || t.starts_with("no_initial_focus")
                     || t.starts_with("border_size")
-                    || t.starts_with("no_blur ")
-                    || t.starts_with("no_shadow ")
+                    || t == "no_blur = true,"
+                    || t == "no_shadow = true,"
                     || t == "if hl.plugin and hl.plugin.hyprbars then"
                     || t == "[\"hyprbars:no_bar\"] = true,"
                     || t == "end"
@@ -305,6 +318,7 @@ mod tests {
             }),
             "{hostile_lua}"
         );
+        assert_eq!(hostile_lua.lines().filter(|l| l.trim() == "end").count(), 2, "{hostile_lua}");
     }
 
     #[test]
