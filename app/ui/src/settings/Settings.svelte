@@ -322,7 +322,7 @@
               <button onclick={installRules}>Reinstall</button>
               <span class="muted small">Floats the meeting window and the pill, pins them, and keeps them from taking focus when they appear. The name field can still be typed in.</span>
             </div>
-            <span class="muted small">Tyst writes the rules and does not edit your Hyprland config. On Omarchy, add this in <span class="mono">~/.config/hypr/hyprland.lua</span> after <span class="mono">require("default.hypr.omarchy")</span>, then reload and restart Tyst:</span>
+            <span class="muted small">Tyst writes the rules and does not edit your Hyprland config. On Omarchy, add this in <span class="mono">~/.config/hypr/hyprland.lua</span> at the end, after <span class="mono">require("default.hypr.toggles")</span>, then reload and restart Tyst:</span>
             <pre class="mono notes">dofile("{view.config_dir}/hyprland.lua")</pre>
             <span class="muted small">That file calls <span class="mono">hl.window_rule</span> (Hyprland 0.56). Omarchy's <span class="mono">o.window</span> is a helper around the same rules; the file does not need it. A classic config, not Lua, uses <span class="mono">source = {view.config_dir}/hyprland.conf</span> instead.</span>
           </div>

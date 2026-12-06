@@ -5,6 +5,20 @@ for a version is the text of its GitHub release and of the update notice in Sett
 
 ## Unreleased
 
+Fixes
+- On Omarchy, the dictation pill and the meeting window no longer sit inside a titlebar.
+  Omarchy's hyprbars plugin puts a titlebar on every floating window, and Tyst's rules float both
+  windows. The Lua rules now turn that bar off (`hyprbars:no_bar`) when the plugin is
+  loaded. The pill also gets `no_blur` and `no_shadow` in both the Lua and the classic
+  `hyprland.conf` rules, so no blurred box shows around its transparent area. The meeting window
+  keeps its blur, which its semi-transparent background needs to stay readable. The classic rules
+  do not hide the hyprbars titlebar, because that config cannot skip a plugin rule when the plugin
+  is not loaded.
+- The `dofile` line for Tyst's Hyprland rules now belongs at the end of `~/.config/hypr/hyprland.lua`,
+  after `require("default.hypr.toggles")`. Omarchy loads its titlebar plugin and the shadow rules for
+  its floating workspace there, and an earlier line lets them win over Tyst's rules. If you added
+  the line after `require("default.hypr.omarchy")`, move it to the end.
+
 ## 0.2.2 - 2026-12-06
 
 Security updates since 0.2.1. No behavior changes.

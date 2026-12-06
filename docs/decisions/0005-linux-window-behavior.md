@@ -48,7 +48,9 @@ Lua-only config, where `source =` is invalid. Tyst writes both files:
 
 - `hyprland.lua` calls upstream `hl.window_rule` (float, pin, `no_initial_focus`, no border).
   It does not call Omarchy's `o.window`, so the file loads without `o`. The user adds
-  `dofile(<that file>)` in `~/.config/hypr/hyprland.lua` after `require("default.hypr.omarchy")`.
+  `dofile(<that file>)` at the end of `~/.config/hypr/hyprland.lua`, after
+  `require("default.hypr.toggles")`. (Until 2026-12-06 this said after `require("default.hypr.omarchy")`;
+  Omarchy loads hyprbars and its floating-workspace shadow rules in `toggles`, so Tyst's rules go later, #77.)
 - `hyprland.conf` is the Hyprland 0.53 `windowrule` form for a classic config. The user adds
   `source = <that file>`.
 
