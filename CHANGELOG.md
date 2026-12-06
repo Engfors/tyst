@@ -5,6 +5,8 @@ for a version is the text of its GitHub release and of the update notice in Sett
 
 ## Unreleased
 
+## 0.2.3 - 2026-12-06
+
 Fixes
 - On Omarchy, the dictation pill and the meeting window no longer sit inside a titlebar.
   Omarchy's hyprbars plugin puts a titlebar on every floating window, and Tyst's rules float both
