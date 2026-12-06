@@ -124,8 +124,9 @@ still get `focuswindow` and `movewindowpixel`; if those are rejected as Lua, Tys
 Tyst writes two rule files and does not edit your Hyprland config:
 
 - `~/.config/tyst/hyprland.lua` (`hl.window_rule`, Hyprland 0.56). Omarchy's `o.window` is a
-  helper around the same rules; this file does not call it, so it loads without `o`. In
-  `~/.config/hypr/hyprland.lua`, after `require("default.hypr.omarchy")`:
+  helper around the same rules; this file does not call it, so it loads without `o`. Add this
+  at the end of `~/.config/hypr/hyprland.lua`, after `require("default.hypr.toggles")`. Omarchy
+  loads its titlebar plugin and floating-workspace rules there, and Tyst's rules must come later:
 
 ```lua
 dofile((os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")) .. "/tyst/hyprland.lua")

@@ -125,7 +125,7 @@
       {#if view.platform === "macos"}
         <p class="muted small">macOS asks for Microphone access the first time. If it was denied, allow Tyst in System Settings › Privacy &amp; Security › Microphone.</p>
       {:else if view.compositor === "hyprland"}
-        <p class="muted small">On Linux, PipeWire normally needs no permission. On Omarchy, add <span class="mono">dofile("{view.config_dir}/hyprland.lua")</span> in <span class="mono">~/.config/hypr/hyprland.lua</span> after <span class="mono">require("default.hypr.omarchy")</span> so the meeting window and the pill float, stay on top and do not take focus. Typing a meeting name still works. A classic Hyprland config uses <span class="mono">source = {view.config_dir}/hyprland.conf</span> instead. Restart Tyst after adding the line.</p>
+        <p class="muted small">On Linux, PipeWire normally needs no permission. On Omarchy, add <span class="mono">dofile("{view.config_dir}/hyprland.lua")</span> at the end of <span class="mono">~/.config/hypr/hyprland.lua</span>, after <span class="mono">require("default.hypr.toggles")</span>, so the meeting window and the pill float, stay on top and do not take focus. Typing a meeting name still works. A classic Hyprland config uses <span class="mono">source = {view.config_dir}/hyprland.conf</span> instead. Restart Tyst after adding the line.</p>
       {:else}
         <p class="muted small">On Linux, PipeWire normally needs no permission. On KDE, Tyst adds a window rule so the meeting window stays on top without taking focus.</p>
       {/if}

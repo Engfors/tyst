@@ -43,7 +43,9 @@ pub fn lua_rules_path() -> PathBuf {
 /// and Meeting windows report `class` and `initialClass` `tyst`.
 const WINDOW_CLASS: Option<&str> = Some("^(tyst)$");
 
-/// Line to add in `~/.config/hypr/hyprland.lua` after `require("default.hypr.omarchy")`.
+/// Line to add at the end of `~/.config/hypr/hyprland.lua`, after `require("default.hypr.toggles")`.
+/// Omarchy loads hyprbars and its floating-workspace shadow rules from there, so an earlier line
+/// would skip the titlebar rule on a first load and have its `no_shadow` overridden.
 /// The path is a Lua string, so a newline in it cannot start a new statement.
 pub fn omarchy_dofile(lua_path: &Path) -> String {
     format!("dofile(\"{}\")", lua_string(&lua_path.display().to_string()))
@@ -107,7 +109,7 @@ pub fn lua_rules_document(dofile_path: &Path) -> String {
 -- Omarchy's o.window(match, effects) wraps the same rules. This file calls hl.window_rule
 -- so it does not depend on that helper.
 --
--- In ~/.config/hypr/hyprland.lua, after require(\"default.hypr.omarchy\"):
+-- At the end of ~/.config/hypr/hyprland.lua, after require(\"default.hypr.toggles\"):
 --
 --   {line}
 --
