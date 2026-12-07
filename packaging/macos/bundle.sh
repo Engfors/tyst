@@ -22,6 +22,9 @@ for v in "${required[@]}"; do [ -n "${!v:-}" ] || missing+=("$v"); done
 
 if [ ${#missing[@]} -eq ${#required[@]} ] && [ "${REF_TYPE:-}" != tag ]; then
   echo "no Apple signing secrets: ad-hoc signed dry run"
+  # The workflow sets missing secrets to "", and Tauri treats a set APPLE_CERTIFICATE as a
+  # certificate to import even when it is empty.
+  unset "${required[@]}"
   APPLE_SIGNING_IDENTITY=- npm run --prefix app/ui tauri build -- --bundles app,dmg
   codesign --verify --deep --strict "$app"
   exit 0
