@@ -113,7 +113,7 @@ Models are not bundled.
 
 The release DMG is signed with an Apple Developer ID and notarized, so it opens like any other
 downloaded app: drag Tyst to Applications and start it. It needs macOS 14.4 or newer for system
-audio. Releases before 0.2.4 were ad-hoc signed; after moving from one of those, macOS asks for
+audio. Releases up to 0.2.3 were ad-hoc signed; after moving from one of those, macOS asks for
 the microphone, system audio and Accessibility again (in System Settings › Privacy & Security,
 remove the old Tyst entry under Accessibility and add the new one).
 
