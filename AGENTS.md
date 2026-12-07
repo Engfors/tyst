@@ -35,7 +35,7 @@ models/models.toml    pinned model manifest (Hugging Face repo + revision + SHA-
                       `models fetch` derives locally, e.g. the banded encoder from `encoder_rewrite`).
 eval/                 Phase 0 Python harness and the clip manifest (no audio in git).
 docs/                 ADRs and phase reports.
-packaging/            Linux desktop file and AppImage scripts, third-party notices generator.
+packaging/            Linux desktop file and AppImage scripts, macOS sign/notarize script, notices generator.
 ```
 
 ## Commands
