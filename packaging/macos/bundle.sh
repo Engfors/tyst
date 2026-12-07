@@ -77,15 +77,19 @@ dmg=${dmgs[0]}
 
 # Tauri notarizes only the app; the DMG gets its own ticket so it opens offline too. notarytool
 # exits 0 for a rejected ("Invalid") submission, so read the status and show Apple's log.
+# Submit first and wait separately, so a timeout still prints the submission id.
 result="$work/notary.json"
-xcrun notarytool submit "$dmg" --wait --timeout 30m --output-format json "${notary[@]}" >"$result"
+xcrun notarytool submit "$dmg" --output-format json "${notary[@]}" >"$result"
 id=$(plutil -extract id raw -o - "$result" 2>/dev/null || true)
+[ -n "$id" ] || { cat "$result"; echo "::error::notarytool returned no submission id"; exit 1; }
+echo "notarization submission id for $(basename "$dmg"): $id"
+xcrun notarytool wait "$id" --timeout 60m --output-format json "${notary[@]}" >"$result" || true
 status=$(plutil -extract status raw -o - "$result" 2>/dev/null || true)
-echo "notarization of $(basename "$dmg"): id ${id:-?}, status ${status:-?}"
+echo "notarization status: ${status:-unknown}"
 if [ "$status" != Accepted ]; then
   cat "$result"
-  [ -n "$id" ] && xcrun notarytool log "$id" "${notary[@]}" || true
-  echo "::error::Apple did not accept the DMG (status '${status:-unknown}'); its log is above"
+  xcrun notarytool log "$id" "${notary[@]}" || true
+  echo "::error::Apple did not accept the DMG (submission $id, status '${status:-unknown}'); check it later with: xcrun notarytool info $id"
   exit 1
 fi
 xcrun stapler staple "$dmg"

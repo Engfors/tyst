@@ -118,8 +118,8 @@ jobs:
     name: App and DMG (macOS)
     needs: version
     runs-on: macos-latest
-    # Two notarizations; Tauri's own wait for Apple has no timeout.
-    timeout-minutes: 120
+    # Two notarizations, and a first one can take hours; Tauri's own wait has no timeout.
+    timeout-minutes: 300
     # The Developer ID certificate and the notarization key live in the `release` environment.
     environment: ${{ github.ref_type == 'tag' && 'release' || '' }}
     steps:
