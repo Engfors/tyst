@@ -240,7 +240,7 @@ start: "10:15"
 end: "10:52"
 duration: 37m
 languages: [sv, en]
-app: Tyst 0.2.3
+app: Tyst 0.2.4
 models: [pianissimo-sv-int8@<rev>, parakeet-tdt-0.6b-v3-int8@<rev>]
 ---
 

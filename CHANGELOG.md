@@ -5,6 +5,8 @@ for a version is the text of its GitHub release and of the update notice in Sett
 
 ## Unreleased
 
+## 0.2.4 - 2026-12-07
+
 Changes
 - The macOS DMG is signed with an Apple Developer ID and notarized by Apple, so macOS opens it
   without "Open Anyway" or `xattr`. Because the signature changed, macOS asks once more for the
