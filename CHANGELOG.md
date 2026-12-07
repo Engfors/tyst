@@ -5,6 +5,18 @@ for a version is the text of its GitHub release and of the update notice in Sett
 
 ## Unreleased
 
+## 0.2.4 - 2026-12-07
+
+Changes
+- The macOS DMG is signed with an Apple Developer ID and notarized by Apple, so macOS opens it
+  without "Open Anyway" or `xattr`. Because the signature changed, macOS asks once more for the
+  microphone, system audio and Accessibility. Under System Settings › Privacy & Security ›
+  Accessibility, remove the old Tyst entry and turn on the new one.
+
+Security
+- serde_json 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650): deserializing a `RawValue` from a map
+  skipped JSON validation, and deeply nested untrusted input could overflow the stack.
+
 ## 0.2.3 - 2026-12-06
 
 Fixes

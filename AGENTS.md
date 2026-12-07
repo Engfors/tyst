@@ -35,7 +35,7 @@ models/models.toml    pinned model manifest (Hugging Face repo + revision + SHA-
                       `models fetch` derives locally, e.g. the banded encoder from `encoder_rewrite`).
 eval/                 Phase 0 Python harness and the clip manifest (no audio in git).
 docs/                 ADRs and phase reports.
-packaging/            Linux desktop file and AppImage scripts, third-party notices generator.
+packaging/            Linux desktop file and AppImage scripts, macOS sign/notarize script, notices generator.
 ```
 
 ## Commands
@@ -61,8 +61,8 @@ packaging/notices/generate.sh                             # THIRD_PARTY_NOTICES.
 ```
 
 `tyst-runtime`'s default `aec` feature builds WebRTC's echo canceller from source: it needs `meson`, `ninja` and
-a C++ compiler. A tag `vX.Y.Z` runs `.github/workflows/release.yml` (draft release, GPG-signed checksums,
-notes from the `CHANGELOG.md` section for the version, which must exist).
+a C++ compiler. A tag `vX.Y.Z` runs `.github/workflows/release.yml` (draft release, GPG-signed checksums, macOS DMG
+signed with the Developer ID and notarized by `packaging/macos/bundle.sh`, notes from the `CHANGELOG.md` section for the version, which must exist).
 Actions are pinned to commit SHAs; keep them pinned when updating. `cargo audit` runs in CI (`.cargo/audit.toml`).
 
 Model tests in `crates/tyst-core/tests/models.rs` are `#[ignore]`d; run them with

@@ -50,7 +50,6 @@ Primary ASR model: **Klang Pianissimo** (`KlangAI/pianissimo-sv`, a Swedish fine
 - Speaker diarization beyond Me vs Others.
 - Saving audio files.
 - Per-turn timestamps in the Markdown output (future feature).
-- Signed/notarized macOS builds (future).
 - Auto-installing updates (v1 only notifies).
 
 ---
@@ -62,7 +61,7 @@ Primary ASR model: **Klang Pianissimo** (`KlangAI/pianissimo-sv`, a Swedish fine
 | OS | macOS 14.4+ (required for Core Audio process taps) | Rolling Arch, KDE Plasma 6, **Wayland** session |
 | Owner's hardware | MacBook M1 Max, 32 GB RAM | Ryzen 7 7800X3D, NVIDIA RTX 4090 |
 | Inference | CPU (ONNX Runtime). CoreML execution provider optional, evaluated in Phase 0 | CPU by default; CUDA execution provider optional |
-| Distribution | Locally built `.app` (ad-hoc / self-signed); `.dmg` optional | **AppImage** |
+| Distribution | `.dmg` signed with a Developer ID and notarized (release); local builds ad-hoc / self-signed | **AppImage** |
 | Tray | Menu bar extra | StatusNotifierItem (KDE system tray) |
 
 The app must run comfortably on CPU only; GPU acceleration is a bonus, not a requirement.
@@ -241,7 +240,7 @@ start: "10:15"
 end: "10:52"
 duration: 37m
 languages: [sv, en]
-app: Tyst 0.2.3
+app: Tyst 0.2.4
 models: [pianissimo-sv-int8@<rev>, parakeet-tdt-0.6b-v3-int8@<rev>]
 ---
 
@@ -373,7 +372,7 @@ General (launch at login, transcripts folder, speaker labels, language default) 
 - **Non-activating floating windows:** `NSPanel` with `.nonactivatingPanel`, level `.floating` (or `.statusBar` for the pill), `canJoinAllSpaces`, `fullScreenAuxiliary` → use the `tauri-nspanel` plugin.
 - **Global shortcuts:** Tauri `global-shortcut` plugin. Cmd+Å: register by key code for the Å key on the Swedish layout and verify. Known overlap: apps that read physical key position treat it as Cmd+[ (browser Back, editor outdent) — a global shortcut overrides those while Tyst runs. Ship with conflict warning + easy change.
 - **Paste:** `CGEventPost` Cmd+V (key code for V); requires Accessibility permission.
-- **Signing during development:** TCC permissions are tied to the code signature. Ad-hoc signed rebuilds lose granted permissions each build. Use a **stable self-signed code-signing certificate** (created once in Keychain Access) for local builds so permissions persist. Apple Developer ID signing + notarization: future.
+- **Signing during development:** TCC permissions are tied to the code signature. Ad-hoc signed rebuilds lose granted permissions each build. Use a **stable self-signed code-signing certificate** (created once in Keychain Access) for local builds so permissions persist. Release builds are signed with the Developer ID, notarized and stapled (app and DMG) by `release.yml` via `packaging/macos/bundle.sh`.
 - **Work-Mac caveat:** the Mac may be MDM-managed. If unsigned apps or the required permissions are blocked, fall back to running the locally built app and document what was blocked.
 
 ### 10.2 Arch Linux — KDE Plasma 6, Wayland
@@ -514,7 +513,7 @@ Required in `THIRD_PARTY_NOTICES.md`, the About view and the README:
 - Diarization within "Others" (multiple remote speakers).
 - Optional audio retention for re-transcription.
 - Search across saved transcripts; Obsidian-friendly frontmatter/tags.
-- Apple Developer ID signing + notarization; in-app auto-update (Sparkle on macOS, AppImageUpdate/zsync on Linux).
+- In-app auto-update (Sparkle on macOS, AppImageUpdate/zsync on Linux).
 - CoreML / Apple Neural Engine backend (existing CoreML conversions of Pianissimo).
 - More languages as Klang releases new models.
 - Windows support.

@@ -6739,11 +6739,11 @@ SOFTWARE.
 ### MIT License
 
 Used by:
-- [tyst-app 0.2.3](https://crates.io/crates/tyst-app)
-- [tyst-cli 0.2.3](https://crates.io/crates/tyst-cli)
-- [tyst-core 0.2.3](https://crates.io/crates/tyst-core)
-- [tyst-platform 0.2.3](https://crates.io/crates/tyst-platform)
-- [tyst-runtime 0.2.3](https://crates.io/crates/tyst-runtime)
+- [tyst-app 0.2.4](https://crates.io/crates/tyst-app)
+- [tyst-cli 0.2.4](https://crates.io/crates/tyst-cli)
+- [tyst-core 0.2.4](https://crates.io/crates/tyst-core)
+- [tyst-platform 0.2.4](https://crates.io/crates/tyst-platform)
+- [tyst-runtime 0.2.4](https://crates.io/crates/tyst-runtime)
 - [block2 0.6.2](https://github.com/madsmtm/objc2)
 - [brotli-decompressor 6.0.1](https://github.com/dropbox/rust-brotli-decompressor)
 - [chrono 0.4.45](https://github.com/chronotope/chrono)
@@ -7068,7 +7068,7 @@ Used by:
 - [serde_core 1.0.229](https://github.com/serde-rs/serde)
 - [serde_derive 1.0.229](https://github.com/serde-rs/serde)
 - [serde_derive_internals 0.29.1](https://github.com/serde-rs/serde)
-- [serde_json 1.0.151](https://github.com/serde-rs/json)
+- [serde_json 1.0.157](https://github.com/serde-rs/json)
 - [serde_repr 0.1.21](https://github.com/dtolnay/serde-repr)
 - [servo_arc 0.4.3](https://github.com/servo/stylo)
 - [syn 1.0.109](https://github.com/dtolnay/syn)

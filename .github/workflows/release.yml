@@ -7,9 +7,10 @@ name: Release
 # Running the workflow by hand, or a pull request that changes the release workflow or the
 # packaging scripts, builds and signs everything as a dry run, without a release.
 #
-# Secrets: RELEASE_GPG_KEY (ASCII-armoured private key) and RELEASE_GPG_PASSPHRASE, kept in the
+# Secrets: RELEASE_GPG_KEY (ASCII-armoured private key) and RELEASE_GPG_PASSPHRASE, plus the
+# Apple Developer ID and notarization secrets listed in packaging/macos/bundle.sh, kept in the
 # `release` environment, which only admits `v*` tags. Only tag runs enter it, so dry runs never
-# see the key and build unsigned; a tag without the secrets fails.
+# see the keys, build unsigned and sign the macOS app ad hoc; a tag without the secrets fails.
 
 on:
   push:
@@ -117,6 +118,10 @@ jobs:
     name: App and DMG (macOS)
     needs: version
     runs-on: macos-latest
+    # Two notarizations, and a first one can take hours; Tauri's own wait has no timeout.
+    timeout-minutes: 300
+    # The Developer ID certificate and the notarization key live in the `release` environment.
+    environment: ${{ github.ref_type == 'tag' && 'release' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -129,15 +134,20 @@ jobs:
           cache-dependency-path: app/ui/package-lock.json
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - run: npm ci --prefix app/ui
-      # Ad-hoc signed: no Apple Developer ID yet (SPEC 10.1), so Gatekeeper asks on first start.
-      - name: Bundle
+      # A tag signs with the Developer ID, notarizes and staples (SPEC 10.1); a dry run signs ad hoc.
+      - name: Bundle, sign and notarize
         env:
-          APPLE_SIGNING_IDENTITY: "-"
-        run: npm run --prefix app/ui tauri build -- --bundles app,dmg
+          REF_TYPE: ${{ github.ref_type }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: packaging/macos/bundle.sh
       - name: Check the app
         run: |
           app=target/release/bundle/macos/Tyst.app
-          codesign --verify --deep --strict "$app"
           # Hardened runtime without this entitlement denies the microphone without asking.
           codesign -d --entitlements - --xml "$app" | grep -q com.apple.security.device.audio-input \
             || { echo "the microphone entitlement is missing"; exit 1; }

@@ -5,7 +5,7 @@ including mixed-language meetings. Nothing leaves the device: Tyst only goes onl
 to download the speech models and, if you leave update checks on, to ask GitHub for the latest
 version.
 
-Status: **v0.2.3** (see [CHANGELOG.md](CHANGELOG.md)). All phases are accepted on
+Status: **v0.2.4** (see [CHANGELOG.md](CHANGELOG.md)). All phases are accepted on
 Linux, tested on Arch (KDE Plasma, Wayland, PipeWire); the Apple silicon build was tested on an M1 Max
 ([what was run](docs/phase5-report.md#9-macos-acceptance-m1-max-2026-10-05)). See [SPEC.md](SPEC.md)
 for the specification and the phase reports: [5](docs/phase5-report.md) (echo cancellation, meeting
@@ -111,8 +111,11 @@ Models are not bundled.
 
 ### macOS
 
-The release DMG is ad-hoc signed (there is no Developer ID yet), so macOS asks before the first
-start: right-click Tyst.app, choose Open, and confirm. It needs macOS 14.4 or newer for system audio.
+The release DMG is signed with an Apple Developer ID and notarized, so it opens like any other
+downloaded app: drag Tyst to Applications and start it. It needs macOS 14.4 or newer for system
+audio. Releases up to 0.2.3 were ad-hoc signed; after moving from one of those, macOS asks for
+the microphone, system audio and Accessibility again (in System Settings › Privacy & Security,
+remove the old Tyst entry under Accessibility and add the new one).
 
 ### Omarchy (Hyprland)
 
