@@ -11,6 +11,10 @@ Changes
   microphone, system audio and Accessibility. Under System Settings › Privacy & Security ›
   Accessibility, remove the old Tyst entry and turn on the new one.
 
+Security
+- serde_json 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650): deserializing a `RawValue` from a map
+  skipped JSON validation, and deeply nested untrusted input could overflow the stack.
+
 ## 0.2.3 - 2026-12-06
 
 Fixes
