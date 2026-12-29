@@ -49,15 +49,18 @@ fn main() {
     #[cfg(target_os = "macos")]
     let builder = builder
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .plugin(tauri_plugin_autostart::Builder::new().build());
+        .plugin(tauri_plugin_autostart::Builder::new().build())
+        .menu(app_menu)
+        .on_menu_event(|app, event| {
+            if event.id().0 == APP_MENU_SETTINGS {
+                windows::show_settings(app, None);
+            }
+        });
     let app = builder
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             // A second launch passes its command line to the running app.
             if !handle_args(app, &args) {
-                match app.state::<AppState>().phase() {
-                    state::Phase::Idle => windows::show_settings(app, None),
-                    _ => windows::show_meeting(app),
-                }
+                show_main(app);
             }
         }))
         .plugin(tauri_plugin_dialog::init())
@@ -119,9 +122,9 @@ fn main() {
             commands::updates_open_release,
         ])
         .setup(|app| {
-            // Menu bar app: no Dock icon (SPEC 8.2).
+            // Dock icon next to the menu bar icon (SPEC 8.2).
             #[cfg(target_os = "macos")]
-            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            app.set_activation_policy(tauri::ActivationPolicy::Regular);
             let handle = app.handle().clone();
             dictation::init(&handle);
             tray::build(&handle)?;
@@ -168,12 +171,47 @@ fn main() {
     app.run(|app, event| match event {
         // Closing the last window keeps the tray app running; only Quit exits.
         RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
+        // A click on the Dock icon does what a second launch does.
+        #[cfg(target_os = "macos")]
+        RunEvent::Reopen { .. } => show_main(app),
         RunEvent::Exit => {
             state::shutdown(app);
             let _ = app.state::<AppState>().config().save();
         }
         _ => {}
     });
+}
+
+/// The window a second launch or a Dock click brings up: onboarding until it is finished, the
+/// meeting window during a meeting, otherwise settings.
+fn show_main(app: &AppHandle) {
+    if !app.state::<AppState>().config().onboarded {
+        windows::show_onboarding(app);
+        return;
+    }
+    match app.state::<AppState>().phase() {
+        state::Phase::Idle => windows::show_settings(app, None),
+        _ => windows::show_meeting(app),
+    }
+}
+
+/// Menu id of "Settings…" in the macOS app menu.
+#[cfg(target_os = "macos")]
+const APP_MENU_SETTINGS: &str = "app-settings";
+
+/// macOS app menu: Tauri's default menu (About, Hide, Quit, Edit, Window) with "Settings…" (Cmd+,)
+/// under About, where Mac apps keep it.
+#[cfg(target_os = "macos")]
+fn app_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::{Menu, MenuItem, MenuItemKind, PredefinedMenuItem};
+    let menu = Menu::default(app)?;
+    if let Some(MenuItemKind::Submenu(app_submenu)) = menu.items()?.into_iter().next() {
+        let settings = MenuItem::with_id(app, APP_MENU_SETTINGS, "Settings…", true, Some("CmdOrCtrl+,"))?;
+        // After "About Tyst" and its separator.
+        app_submenu.insert(&settings, 2)?;
+        app_submenu.insert(&PredefinedMenuItem::separator(app)?, 3)?;
+    }
+    Ok(menu)
 }
 
 /// Background tasks of an onboarded app: update check, meeting detection, idle model unload. Each

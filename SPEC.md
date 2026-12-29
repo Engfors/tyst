@@ -38,7 +38,7 @@ Primary ASR model: **Klang Pianissimo** (`KlangAI/pianissimo-sv`, a Swedish fine
 - G1. Live meeting transcription with "Me" / "Others" separation, saved as Markdown.
 - G2. System-wide dictation with preview-then-paste (or optional direct paste), working in GUI apps and terminals.
 - G3. Swedish + English + mixed-language support with good accuracy for technical vocabulary (custom vocabulary list).
-- G4. Minimal, Spotlight-inspired UI: floating meeting window + dictation pill + menu bar / system tray icon. No main window, no Dock icon.
+- G4. Minimal, Spotlight-inspired UI: floating meeting window + dictation pill + menu bar / system tray icon. No main window; on macOS also a Dock icon (user feedback, 2026-12), on Linux no taskbar entry.
 - G5. **macOS first** (Apple Silicon, primary work machine), then **Arch Linux / KDE Plasma on Wayland**.
 - G6. One shared codebase; platform differences isolated in thin modules.
 - G7. Fully local inference; no telemetry.
@@ -269,7 +269,8 @@ models: [pianissimo-sv-int8@<rev>, parakeet-tdt-0.6b-v3-int8@<rev>]
 - Motion is subtle (≤ 150 ms), respects "reduce motion".
 
 ### 8.2 Presence
-- **Menu bar icon (macOS) / StatusNotifierItem tray (Linux).** KDE hosts that icon in the system tray; on Omarchy the host is quickshell. No Dock icon / no taskbar entry.
+- **Menu bar icon (macOS) / StatusNotifierItem tray (Linux).** KDE hosts that icon in the system tray; on Omarchy the host is quickshell. No taskbar entry on Linux.
+- **Dock icon (macOS).** Tyst is a regular app with a Dock icon (changed from menu bar only after user feedback, 2026-12). Clicking it opens what a second launch opens: onboarding until finished, the meeting window during a meeting, otherwise Settings. The app menu has Settings… (Cmd+,). The meeting window and pill still never take focus (§8.1) and still float over full-screen apps.
 - Icon states: idle · meeting recording (red dot) · dictating (pulse) · paused · error.
 - Tray menu: Start/Stop meeting transcription · Pause/Resume · Show/Hide meeting window · Language: Auto/Svenska/English · Open transcripts folder · Settings… · Check for updates · About · Quit.
 - **Launch at login: on by default**, configurable.
@@ -328,7 +329,7 @@ models: [pianissimo-sv-int8@<rev>, parakeet-tdt-0.6b-v3-int8@<rev>]
 7. Test: "Say something" → shows transcript in the pill.
 
 ### 8.6 Settings (single compact window, tabs)
-General (launch at login, transcripts folder, speaker labels, language default) · Dictation (shortcut, mode, paste behavior, clipboard restore, terminal class list) · Meetings (auto-detect, app list, window behavior) · Vocabulary · Models · Updates · About (version, licenses, attributions). There is no Shortcuts tab; the shortcut lives on Dictation.
+General (launch at login, transcripts folder, speaker labels, language default) · Dictation (shortcut, mode, paste behavior, clipboard restore, terminal class list) · Meetings (auto-detect, app list, window behavior) · Vocabulary · Models · Updates · About (version, licenses, attributions). There is no Shortcuts tab; the shortcut lives on Dictation. Settings and onboarding are ordinary windows that open in front of other apps with keyboard focus, also when already open behind other windows or minimized.
 
 ---
 

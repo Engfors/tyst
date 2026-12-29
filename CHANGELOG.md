@@ -5,6 +5,15 @@ for a version is the text of its GitHub release and of the update notice in Sett
 
 ## Unreleased
 
+Changes
+- macOS: Tyst now has a Dock icon. Clicking it opens Settings (the meeting window during a
+  meeting), and the app menu has Settings… (Cmd+,). The menu bar icon stays.
+
+Fixes
+- Settings and the welcome window open in front of other windows with keyboard focus, also when
+  they were already open behind other windows or minimized. On macOS they could open behind the
+  app in front.
+
 ## 0.2.4 - 2026-12-07
 
 Changes
