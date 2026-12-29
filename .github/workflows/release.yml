@@ -26,6 +26,9 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  # Rust is pinned so a new stable release (new clippy lints) can't turn main red; bump it on
+  # purpose, with any lint fixes, in its own PR. Rust 1.90 is still the MSRV (Cargo.toml).
+  RUST_TOOLCHAIN: 1.101.0
   # Release binaries carry no debug info (issue #14, PR7-006).
   CARGO_PROFILE_RELEASE_DEBUG: "0"
   CARGO_PROFILE_RELEASE_STRIP: debuginfo
@@ -76,6 +79,8 @@ jobs:
           cache: npm
           cache-dependency-path: app/ui/package-lock.json
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
       - run: npm ci --prefix app/ui
       - name: Fetch pinned AppImage tools
         run: packaging/linux/fetch-tools.sh
@@ -133,6 +138,8 @@ jobs:
           cache: npm
           cache-dependency-path: app/ui/package-lock.json
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
       - run: npm ci --prefix app/ui
       # A tag signs with the Developer ID, notarizes and staples (SPEC 10.1); a dry run signs ad hoc.
       - name: Bundle, sign and notarize
