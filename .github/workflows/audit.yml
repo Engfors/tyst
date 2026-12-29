@@ -1,0 +1,28 @@
+name: Audit
+
+# Daily cargo audit of main. New RustSec advisories and yanked crates land without any change in
+# the repo, so CI on a push or pull request can't catch them until the next one comes along.
+# Same check and config as the "cargo audit" job in ci.yml (ignores in .cargo/audit.toml).
+
+on:
+  schedule:
+    # 05:17 UTC, before the European morning; off the hour to avoid GitHub's scheduling peak.
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Actions are pinned to commit SHAs (issue #14, CI-001); the comment names the tag.
+jobs:
+  audit:
+    name: cargo audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-audit
+      - run: cargo audit
