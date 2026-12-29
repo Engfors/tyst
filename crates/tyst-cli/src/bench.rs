@@ -330,7 +330,7 @@ pub fn run(args: BenchArgs) -> Result<()> {
         }
         None => BTreeMap::new(),
     };
-    let ratio = |a: usize, b: usize| (b > 0).then(|| a as f64 / b as f64);
+    let ratio = |a: usize, b: usize| (b > 0).then_some(a as f64 / b as f64);
     let mut rows: Vec<Row> = acc
         .iter()
         .map(|((post, cat), a)| Row {
@@ -341,7 +341,7 @@ pub fn run(args: BenchArgs) -> Result<()> {
             term_recall: ratio(a.term_found, a.term_total),
             term_exact: ratio(a.term_exact, a.term_total),
             term_insertions: a.term_insertions,
-            rtf: (a.speech_s > 0.0).then(|| a.decode_s / a.speech_s),
+            rtf: (a.speech_s > 0.0).then_some(a.decode_s / a.speech_s),
             baseline_wer: baseline.get(&(post.clone(), cat.clone())).copied(),
         })
         .collect();
