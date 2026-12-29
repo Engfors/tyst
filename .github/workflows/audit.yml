@@ -3,6 +3,8 @@ name: Audit
 # Daily cargo audit of main. New RustSec advisories and yanked crates land without any change in
 # the repo, so CI on a push or pull request can't catch them until the next one comes along.
 # Same check and config as the "cargo audit" job in ci.yml (ignores in .cargo/audit.toml).
+# Scheduled runs only use main's copy of this file. GitHub disables schedules in a public repo
+# after 60 days without repository activity; re-enable it from the Actions tab if that happens.
 
 on:
   schedule:
