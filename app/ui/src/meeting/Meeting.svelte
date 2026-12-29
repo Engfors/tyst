@@ -4,7 +4,7 @@
   // saved toast. The window never asks for focus except for the name field. Escape on that
   // prompt asks before discarding; Keep is focused so Enter stays on the safe choice.
   import { onDestroy, onMount, tick } from "svelte";
-  import { implicitSave, namingDecision, type NamingDecision, type NamingTarget } from "./naming-action";
+  import { blurSave, implicitSave, namingDecision, type NamingDecision, type NamingTarget } from "./naming-action";
   import {
     api,
     errorText,
@@ -41,6 +41,8 @@
   let confirmRoot: HTMLElement | undefined = $state();
   // Escape on the name prompt. The typed title stays put until save or a confirmed discard.
   let confirming = $state(false);
+  // Hyprland moves the keyboard to whatever window is under the pointer.
+  let focusFollowsMouse = false;
   let timers: ReturnType<typeof setInterval>[] = [];
   let unlisten: (() => void) | undefined;
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -296,14 +298,15 @@
   }
 
   // Clicking away from the name field saves. Opening the confirmation blurs the field too;
-  // that blur must not save, and cancelling returns with the typed name.
+  // that blur must not save, and cancelling returns with the typed name. On Hyprland the pointer
+  // leaving the window also blurs it; that keeps the prompt open (see `blurSave`).
   let titleBlurToken = 0;
   function onTitleBlur() {
     if (implicitSave(confirming, title).type !== "save") return;
     const token = ++titleBlurToken;
     setTimeout(() => {
       if (token !== titleBlurToken) return;
-      const action = implicitSave(confirming, title);
+      const action = blurSave({ confirming, title, windowFocused: document.hasFocus(), focusFollowsMouse });
       if (action.type !== "save" || snap?.phase !== "naming") return;
       void saveTitle(action.title);
     }, 150);
@@ -364,6 +367,10 @@
   onMount(async () => {
     unlisten = await onMeeting(handle);
     apply(await api.appState());
+    api
+      .configGet()
+      .then((v) => (focusFollowsMouse = v.compositor === "hyprland"))
+      .catch(() => {});
     timers.push(
       setInterval(() => {
         if (phase === "recording") elapsed = Date.now() - startedAt;

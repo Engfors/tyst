@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { implicitSave, namingDecision, titleToSave } from "./naming-action.ts";
+import { blurSave, implicitSave, namingDecision, titleToSave } from "./naming-action.ts";
 
 test("Enter or Save with an empty name saves the default title", () => {
   assert.equal(titleToSave(""), null);
@@ -101,5 +101,22 @@ test("other keys leave the prompt alone", () => {
   assert.deepEqual(namingDecision({ confirming: true, key: "Tab", target: "keep", title: "Notes" }), {
     type: "ignore",
     preventDefault: false,
+  });
+});
+
+test("On Hyprland the pointer leaving the window does not save the name prompt", () => {
+  const base = { confirming: false, title: " Sync " };
+  // Focus follows the mouse: the window lost the keyboard, keep the prompt open.
+  assert.deepEqual(blurSave({ ...base, windowFocused: false, focusFollowsMouse: true }), { type: "ignore" });
+  // A click elsewhere in the window still saves.
+  assert.deepEqual(blurSave({ ...base, windowFocused: true, focusFollowsMouse: true }), { type: "save", title: "Sync" });
+  // Elsewhere, clicking into another app saves as before.
+  assert.deepEqual(blurSave({ ...base, windowFocused: false, focusFollowsMouse: false }), {
+    type: "save",
+    title: "Sync",
+  });
+  // The discard confirmation never saves underneath itself.
+  assert.deepEqual(blurSave({ ...base, confirming: true, windowFocused: true, focusFollowsMouse: false }), {
+    type: "ignore",
   });
 });

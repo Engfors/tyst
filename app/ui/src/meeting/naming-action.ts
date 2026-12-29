@@ -35,6 +35,22 @@ export function implicitSave(
 }
 
 /**
+ * The name field lost focus. Clicking elsewhere in the window saves. When the whole window
+ * lost the keyboard and focus follows the mouse (Hyprland, Omarchy's `follow_mouse = 1`), the
+ * pointer merely left the window: keep the prompt open, so the user can come back and type.
+ * The countdown still saves if they don't.
+ */
+export function blurSave(opts: {
+  confirming: boolean;
+  title: string;
+  windowFocused: boolean;
+  focusFollowsMouse: boolean;
+}): { type: "save"; title: string | null } | { type: "ignore" } {
+  if (!opts.windowFocused && opts.focusFollowsMouse) return { type: "ignore" };
+  return implicitSave(opts.confirming, opts.title);
+}
+
+/**
  * Keys on the name prompt and on the discard confirmation.
  * While confirming, Enter discards only when Discard itself is focused. Space on Keep returns
  * to naming. Any other Space only cancels the key, so a focused Discard button is not clicked.

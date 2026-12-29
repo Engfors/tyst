@@ -5,6 +5,12 @@ for a version is the text of its GitHub release and of the update notice in Sett
 
 ## Unreleased
 
+Fixes
+- On Hyprland and Omarchy, moving the mouse off the meeting window after stopping no longer saves
+  the transcript before you can name it. Focus follows the mouse there, so the name field lost the
+  keyboard and saved as if you had clicked away. The prompt now stays open until you save, press
+  Escape or the countdown runs out; clicking elsewhere in the window still saves.
+
 ## 0.2.4 - 2026-12-07
 
 Changes
