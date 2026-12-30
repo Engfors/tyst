@@ -3,7 +3,7 @@
 //! Audio capture: the microphone through cpal (feature `mic`, every platform) and, on Linux,
 //! microphone and system audio through PipeWire (feature `pipewire`). Dictation's desktop
 //! integration (feature `desktop`): the clipboard, and on Linux the XDG portals, KWin
-//! scripting and Hyprland IPC, on macOS app activation and the paste keystroke.
+//! scripting and Hyprland IPC, on macOS app activation, the paste keystroke and window raising.
 
 #[cfg(target_os = "linux")]
 pub mod appimage;
@@ -17,6 +17,8 @@ pub mod kwin;
 pub mod macos_input;
 #[cfg(all(target_os = "macos", feature = "macos-tap"))]
 pub mod macos_tap;
+#[cfg(all(target_os = "macos", feature = "desktop"))]
+pub mod macos_window;
 #[cfg(feature = "mic")]
 pub mod mic;
 pub mod mic_watch;

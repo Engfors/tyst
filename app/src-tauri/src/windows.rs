@@ -61,6 +61,8 @@ fn meeting_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         b = b.position(g.x, g.y).inner_size(g.width, g.height);
     }
     let w = b.build()?;
+    #[cfg(target_os = "macos")]
+    show_over_full_screen(&w);
     let handle = app.clone();
     w.on_window_event(move |e| match e {
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => remember_geometry(&handle),
@@ -243,6 +245,8 @@ fn pill_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .focused(false)
         .visible(false)
         .build()?;
+    #[cfg(target_os = "macos")]
+    show_over_full_screen(&w);
     let handle = app.clone();
     w.on_window_event(move |e| {
         if let WindowEvent::CloseRequested { api, .. } = e {
@@ -307,11 +311,14 @@ pub fn hide_pill(app: &AppHandle) {
     }
 }
 
+/// Settings and onboarding: ordinary windows that open in front with the keyboard, also when
+/// they are already open behind other windows or minimized.
 fn show_simple(app: &AppHandle, label: &str, url: &str, title: &str, size: (f64, f64)) {
     if let Some(w) = app.get_webview_window(label) {
         let _ = w.eval(format!("window.location.replace('{url}')"));
+        let _ = w.unminimize();
         let _ = w.show();
-        let _ = w.set_focus();
+        bring_to_front(&w);
         return;
     }
     let built = WebviewWindowBuilder::new(app, label, WebviewUrl::App(url.into()))
@@ -319,10 +326,40 @@ fn show_simple(app: &AppHandle, label: &str, url: &str, title: &str, size: (f64,
         .inner_size(size.0, size.1)
         .min_inner_size(480.0, 400.0)
         .center()
+        .focused(true)
         .build();
-    if let Err(e) = built {
-        log::error!("{label} window: {e}");
+    match built {
+        Ok(w) => bring_to_front(&w),
+        Err(e) => log::error!("{label} window: {e}"),
     }
+}
+
+/// Gives the window the keyboard and raises it above other apps' windows. A new window is only
+/// made key by the toolkit, and on macOS it opens behind the app in front unless Tyst is
+/// activated too (which macOS 14 may refuse, so the window is also raised regardless).
+fn bring_to_front(w: &WebviewWindow) {
+    let _ = w.set_focus();
+    #[cfg(target_os = "macos")]
+    {
+        let w = w.clone();
+        let _ = w.clone().run_on_main_thread(move || match w.ns_window() {
+            // SAFETY: the pointer comes from a live window, on the main thread.
+            Ok(ns) => unsafe { tyst_platform::macos_window::bring_to_front(ns) },
+            Err(e) => log::warn!("raising {}: {e}", w.label()),
+        });
+    }
+}
+
+/// macOS: the meeting window and the pill float over apps in full screen. Tyst has a Dock
+/// icon, so `visible_on_all_workspaces` alone no longer gets them there.
+#[cfg(target_os = "macos")]
+fn show_over_full_screen(w: &WebviewWindow) {
+    let w = w.clone();
+    let _ = w.clone().run_on_main_thread(move || match w.ns_window() {
+        // SAFETY: the pointer comes from a live window, on the main thread.
+        Ok(ns) => unsafe { tyst_platform::macos_window::show_over_full_screen(ns) },
+        Err(e) => log::warn!("full screen behaviour of {}: {e}", w.label()),
+    });
 }
 
 /// Settings, optionally opened on a tab ("about", "models", …).
