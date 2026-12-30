@@ -382,8 +382,10 @@ fn begin(app: &AppHandle, cfg: &Config, dir: PathBuf, generation: u64) -> Result
     let mic = sources::microphone().ok_or("this build has no microphone support")?;
     srcs.push((Channel::Me, mic));
     let mut warning = None;
+    let mut echo_reference = None;
     if cfg.meetings.system_audio {
         let others = if cfg.meetings.only_meeting_apps && sources::FILTERS_APPS {
+            echo_reference = sources::meeting_apps_echo_reference();
             sources::meeting_apps_audio(cfg.meetings.detect_apps.clone())
         } else {
             sources::system_audio()
@@ -404,6 +406,7 @@ fn begin(app: &AppHandle, cfg: &Config, dir: PathBuf, generation: u64) -> Result
         mode: LanguageMode::parse(&cfg.language).unwrap_or_default(),
         sources: srcs,
         echo_cancellation: cfg.meetings.echo_cancellation,
+        echo_reference,
     };
     let meeting = {
         let rt = st.runtime.lock().expect("runtime lock");

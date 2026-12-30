@@ -5,6 +5,14 @@ for a version is the text of its GitHub release and of the update notice in Sett
 
 ## Unreleased
 
+Changes
+- On Linux, Others can now hear only the meeting apps listed in Settings › Meetings, as on macOS,
+  so music, videos and notification sounds stay out of the transcript. Tyst links the listed
+  apps' PipeWire playback streams to its own recording, and picks up apps that start playing
+  while it records. Echo cancellation still uses everything the computer plays, so music from
+  the speakers is kept out of your microphone too. `tyst-cli meeting --system --only-apps
+  teams,firefox` does the same from the command line.
+
 Security
 - zbus 5.19.2 and zvariant 5.15.2 (RUSTSEC-2026-0724, RUSTSEC-2026-0740, RUSTSEC-2026-0741):
   messages on the D-Bus session bus that Tyst talks to (portals, KWin) could cut it off from the

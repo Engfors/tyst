@@ -66,6 +66,9 @@ pub struct MeetingOptions {
     pub sources: Vec<(Channel, SourceFactory)>,
     /// Cancel the system audio's echo in the microphone (SPEC 6.4) when both channels run.
     pub echo_cancellation: bool,
+    /// With echo cancellation, the reference to cancel against instead of the Others source:
+    /// everything the computer plays, while Others records only meeting apps.
+    pub echo_reference: Option<SourceFactory>,
 }
 
 #[derive(Default)]
@@ -194,9 +197,22 @@ impl Meeting {
             Self { info, shared: shared.clone(), engines, channels: Vec::new(), transcripts_dir: opts.transcripts_dir };
         let both = [Channel::Me, Channel::Others].iter().all(|c| opts.sources.iter().any(|(s, _)| s == c));
         let reference = (opts.echo_cancellation && both).then(|| Arc::new(EchoReference::default()));
+        // A separate reference source feeds the reference on its own; Others then only transcribes.
+        let mut others_feeds_reference = true;
+        if let (Some(r), Some(factory)) = (&reference, opts.echo_reference) {
+            others_feeds_reference = false;
+            match spawn_reference(factory, r.clone(), shared.clone()) {
+                Ok(t) => meeting.channels.push(t),
+                Err(e) => {
+                    meeting.abort();
+                    return Err(e.into());
+                }
+            }
+        }
         for (channel, factory) in opts.sources {
             let echo = match (&reference, channel) {
-                (Some(r), Channel::Others) => Echo::Reference(r.clone()),
+                (Some(r), Channel::Others) if others_feeds_reference => Echo::Reference(r.clone()),
+                (Some(_), Channel::Others) => Echo::Off,
                 (Some(r), Channel::Me) => match EchoCanceller::new(r.clone()) {
                     Ok(c) => {
                         log::info!("echo cancellation on");
@@ -510,6 +526,32 @@ fn spawn_channel<D: SpeechDetector + 'static>(
     }
 }
 
+/// Resamples system audio to 16 kHz and writes it into the echo reference at its place on the
+/// session clock.
+struct ReferenceWriter {
+    reference: Arc<EchoReference>,
+    shared: Arc<Shared>,
+    resampler: Option<(u32, Resampler)>,
+}
+
+impl ReferenceWriter {
+    fn new(reference: Arc<EchoReference>, shared: Arc<Shared>) -> Self {
+        Self { reference, shared, resampler: None }
+    }
+
+    fn write(&mut self, chunk: &AudioChunk) {
+        let r = match &mut self.resampler {
+            Some((rate, r)) if *rate == chunk.sample_rate => r,
+            _ => &mut self.resampler.insert((chunk.sample_rate, Resampler::new(chunk.sample_rate, SAMPLE_RATE))).1,
+        };
+        let pcm = r.push(&chunk.samples);
+        if !pcm.is_empty() {
+            let at = self.shared.position_at(chunk.captured_at).saturating_sub(pcm.len() as u64);
+            self.reference.push(at, &pcm);
+        }
+    }
+}
+
 /// Writes system audio into the echo reference as soon as it is captured, then hands it on to
 /// the Others worker.
 fn reference_tee(
@@ -518,20 +560,59 @@ fn reference_tee(
     reference: Arc<EchoReference>,
     shared: Arc<Shared>,
 ) {
-    let mut resampler: Option<(u32, Resampler)> = None;
+    let mut writer = ReferenceWriter::new(reference, shared);
     for chunk in rx {
-        let r = match &mut resampler {
-            Some((rate, r)) if *rate == chunk.sample_rate => r,
-            _ => &mut resampler.insert((chunk.sample_rate, Resampler::new(chunk.sample_rate, SAMPLE_RATE))).1,
-        };
-        let pcm = r.push(&chunk.samples);
-        if !pcm.is_empty() {
-            let at = shared.position_at(chunk.captured_at).saturating_sub(pcm.len() as u64);
-            reference.push(at, &pcm);
-        }
+        writer.write(&chunk);
         if worker.send(chunk).is_err() {
             break;
         }
+    }
+}
+
+/// Captures the echo reference from a source of its own (all system audio while Others records
+/// only meeting apps). Pauses and resumes with the session like a channel, but transcribes nothing.
+fn spawn_reference(
+    factory: SourceFactory,
+    reference: Arc<EchoReference>,
+    shared: Arc<Shared>,
+) -> Result<ChannelThreads, CaptureError> {
+    let channel = Channel::Others;
+    let (audio_tx, audio_rx) = mpsc::channel::<AudioChunk>();
+    let backlog = Arc::new(AtomicU64::new(0));
+    let (control, control_rx) = mpsc::channel::<CaptureCmd>();
+    let (started_tx, started_rx) = mpsc::sync_channel::<Result<String, CaptureError>>(1);
+    let capture = {
+        let (shared, backlog) = (shared.clone(), backlog.clone());
+        std::thread::Builder::new()
+            .name("tyst-capture-echo-ref".into())
+            .spawn(move || {
+                let queue = Queue::new("echo reference".into(), audio_tx, backlog, Box::new(|| {}));
+                capture_thread(channel, factory, queue, control_rx, started_tx, shared)
+            })
+            .map_err(|e| CaptureError::Device(e.to_string()))?
+    };
+    let worker = std::thread::Builder::new()
+        .name("tyst-echo-ref".into())
+        .spawn(move || {
+            let mut writer = ReferenceWriter::new(reference, shared);
+            for chunk in audio_rx {
+                backlog.fetch_sub(chunk_ms(&chunk), Ordering::SeqCst);
+                writer.write(&chunk);
+            }
+        })
+        .map_err(|e| CaptureError::Device(e.to_string()))?;
+    let threads = ChannelThreads { channel, control, capture, tee: None, worker };
+    match started_rx.recv() {
+        Ok(Ok(device)) => {
+            log::info!("echo reference capture started on {device}");
+            Ok(threads)
+        }
+        Ok(Err(e)) => {
+            let _ = threads.capture.join();
+            let _ = threads.worker.join();
+            Err(e)
+        }
+        Err(_) => Err(CaptureError::Device("echo reference capture thread exited".into())),
     }
 }
 
@@ -847,6 +928,14 @@ mod tests {
     }
 
     fn start(dir: &Path, sources: Vec<(Channel, SourceFactory)>) -> (Meeting, Receiver<MeetingEvent>) {
+        start_with_reference(dir, sources, None)
+    }
+
+    fn start_with_reference(
+        dir: &Path,
+        sources: Vec<(Channel, SourceFactory)>,
+        echo_reference: Option<SourceFactory>,
+    ) -> (Meeting, Receiver<MeetingEvent>) {
         let engines = EngineSet::new().with_primary(Box::new(FakeEngine)).shared();
         let (tx, rx) = mpsc::channel();
         let e2 = engines.clone();
@@ -869,6 +958,7 @@ mod tests {
                 mode: LanguageMode::Auto,
                 sources,
                 echo_cancellation: true,
+                echo_reference,
             },
             tx,
         )
@@ -914,6 +1004,28 @@ mod tests {
         assert!(md.contains("**Me:** 2.") && md.contains("**Others:** 3."), "{md}");
         assert!(tyst_core::journal::find_orphans(&dir).unwrap().is_empty());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_separate_echo_reference_feeds_cancellation_and_others_still_transcribes() {
+        let dir = tmp("separate-reference");
+        // Music (the reference) plays throughout; the meeting app (Others) speaks once.
+        let (_, reference) = source(Channel::Others, vec![(4.0, true)], Duration::ZERO);
+        let (meeting, _rx) = start_with_reference(
+            &dir,
+            vec![
+                source(Channel::Me, vec![(0.5, false), (2.0, true), (1.0, false)], Duration::ZERO),
+                source(Channel::Others, vec![(0.5, false), (3.0, true), (1.0, false)], Duration::ZERO),
+            ],
+            Some(reference),
+        );
+        // Me, Others and the reference capture.
+        assert_eq!(meeting.channels.len(), 3);
+        let stopped = meeting.stop().unwrap();
+        let segs = &stopped.session().segments;
+        assert!(segs.iter().any(|s| s.channel == Channel::Others && s.text.starts_with("3.")), "{segs:?}");
+        stopped.discard().unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1069,6 +1181,7 @@ mod tests {
                 mode: LanguageMode::Auto,
                 sources: vec![(Channel::Me, bad)],
                 echo_cancellation: false,
+                echo_reference: None,
             },
             tx,
         );

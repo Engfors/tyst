@@ -54,8 +54,8 @@ impl Default for UpdateSettings {
 pub struct MeetingSettings {
     /// Capture system audio as Others (off: Me only).
     pub system_audio: bool,
-    /// macOS: Others records only the apps in `detect_apps` (SPEC 15 q7, on by default), so music
-    /// and notification sounds stay out of the transcript.
+    /// macOS and Linux (PipeWire): Others records only the apps in `detect_apps` (SPEC 15 q7, on
+    /// by default), so music and notification sounds stay out of the transcript.
     pub only_meeting_apps: bool,
     /// Remove the system audio's echo from the microphone (SPEC 6.4), for meetings on speakers.
     pub echo_cancellation: bool,
@@ -70,7 +70,7 @@ pub struct MeetingSettings {
     /// Ask to transcribe when a meeting app starts using the microphone (SPEC 9.4, off by default).
     pub detect: bool,
     /// Apps that count as meetings, matched against part of the app's name or binary (or bundle
-    /// id): for meeting detection, and on macOS for `only_meeting_apps`.
+    /// id): for meeting detection and for `only_meeting_apps`.
     pub detect_apps: Vec<String>,
     /// KDE: the meeting window's top-left corner in KWin's global coordinates, read through a
     /// KWin script when the window hides (Wayland clients cannot read or set their position).

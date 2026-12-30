@@ -27,8 +27,10 @@ pub fn system_audio() -> Option<SourceFactory> {
 }
 
 /// System audio from the apps in `apps` only (SPEC 15 q7), where this build can filter by app
-/// (macOS); elsewhere every app, like [`system_audio`].
+/// (PipeWire links on Linux, the process tap on macOS); elsewhere every app, like [`system_audio`].
 pub fn meeting_apps_audio(apps: Vec<String>) -> Option<SourceFactory> {
+    #[cfg(all(target_os = "linux", feature = "pipewire"))]
+    return Some(Box::new(move || Ok(Box::new(tyst_platform::pipewire::PipeWireSource::only_apps(apps)) as _)));
     #[cfg(all(target_os = "macos", feature = "macos-tap"))]
     return Some(Box::new(move || Ok(Box::new(tyst_platform::macos_tap::SystemAudioTap::only_apps(apps)) as _)));
     #[allow(unreachable_code)]
@@ -39,7 +41,18 @@ pub fn meeting_apps_audio(apps: Vec<String>) -> Option<SourceFactory> {
 }
 
 /// Whether [`meeting_apps_audio`] really filters on this build.
-pub const FILTERS_APPS: bool = cfg!(all(target_os = "macos", feature = "macos-tap"));
+pub const FILTERS_APPS: bool =
+    cfg!(any(all(target_os = "linux", feature = "pipewire"), all(target_os = "macos", feature = "macos-tap")));
+
+/// The echo reference to use while Others records only meeting apps: everything the computer
+/// plays, so music from the speakers is still taken out of the microphone. Linux only for now;
+/// on macOS the filtered tap stays the reference.
+pub fn meeting_apps_echo_reference() -> Option<SourceFactory> {
+    #[cfg(all(target_os = "linux", feature = "pipewire"))]
+    return system_audio();
+    #[allow(unreachable_code)]
+    None
+}
 
 pub fn source(channel: Channel) -> Option<SourceFactory> {
     match channel {

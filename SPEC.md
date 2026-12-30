@@ -177,7 +177,7 @@ trait GlobalHotkey  { fn register(&mut self, id: HotkeyId, accel: &str, cb: Box<
 ### 6.1 Audio
 - Each channel is captured independently, converted to **mono f32**, resampled to **16 kHz** (`rubato`).
 - Channels are processed by **independent pipelines** (own VAD, own segmenter) and merged into a single timeline by timestamp.
-- **Me** = default (or chosen) microphone. **Others** = system output audio (all apps by default; optional "only meeting apps" filter on macOS via per-process taps).
+- **Me** = default (or chosen) microphone. **Others** = system output audio (all apps by default; optional "only meeting apps" filter: per-process taps on macOS, links to the apps' PipeWire playback streams on Linux).
 
 ### 6.2 Segmentation and live partials
 Pianissimo / Parakeet are offline (non-streaming) transducers, so live text uses **VAD-segmented pseudo-streaming**:
