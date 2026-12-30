@@ -979,7 +979,7 @@ limitations under the License.
 
 Used by:
 - [dpi 0.1.2](https://github.com/rust-windowing/winit)
-- [tao 0.37.1](https://github.com/tauri-apps/tao)
+- [tao 0.37.2](https://github.com/tauri-apps/tao)
 
 ```text
 Apache License
@@ -5163,10 +5163,10 @@ SOFTWARE.
 ### MIT License
 
 Used by:
-- [zbus 5.19.0](https://github.com/z-galaxy/zbus/)
-- [zbus_macros 5.19.0](https://github.com/z-galaxy/zbus/)
+- [zbus 5.19.2](https://github.com/z-galaxy/zbus/)
+- [zbus_macros 5.19.2](https://github.com/z-galaxy/zbus/)
 - [zbus_names 4.3.4](https://github.com/z-galaxy/zbus/)
-- [zvariant 5.15.0](https://github.com/z-galaxy/zbus/)
+- [zvariant 5.15.2](https://github.com/z-galaxy/zbus/)
 - [zvariant_derive 5.15.0](https://github.com/z-galaxy/zbus/)
 
 ```text
@@ -5709,7 +5709,7 @@ SOFTWARE.
 ### MIT License
 
 Used by:
-- [field-offset 0.3.6](https://github.com/Diggsey/rust-field-offset)
+- [field-offset 0.3.8](https://github.com/Diggsey/rust-field-offset)
 
 ```text
 MIT License
@@ -7084,7 +7084,7 @@ Used by:
 - [x11-dl 2.21.0](https://github.com/AltF02/x11-rs.git)
 - [x11 2.21.0](https://github.com/AltF02/x11-rs.git)
 - [zmij 1.0.23](https://github.com/dtolnay/zmij)
-- [zvariant_utils 4.2.0](https://github.com/z-galaxy/zbus/)
+- [zvariant_utils 4.2.1](https://github.com/z-galaxy/zbus/)
 
 ```text
 Permission is hereby granted, free of charge, to any
