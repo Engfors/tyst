@@ -11,6 +11,9 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  # Rust is pinned so a new stable release (new clippy lints) can't turn main red; bump it on
+  # purpose, with any lint fixes, in its own PR. Rust 1.90 is still the MSRV (Cargo.toml).
+  RUST_TOOLCHAIN: 1.101.0
   RUSTFLAGS: -D warnings
 
 # Actions are pinned to commit SHAs (issue #14, CI-001); the comment names the tag.
@@ -23,6 +26,7 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
         with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: rustfmt
       - run: cargo fmt --all --check
 
@@ -57,6 +61,7 @@ jobs:
         run: npm ci --prefix app/ui && npm run --prefix app/ui check && npm run --prefix app/ui build
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
         with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: cargo clippy --workspace --all-targets -- -D warnings
@@ -84,6 +89,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
       # Prebuilt cargo-about, same pinned action as cargo-audit. 0.9.3 matches
       # `cargo install cargo-about --version 0.9.3 --locked`; this action's
       # unversioned cargo-about still resolves to 0.9.2.
@@ -134,6 +141,8 @@ jobs:
           cache: npm
           cache-dependency-path: app/ui/package-lock.json
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: npm ci --prefix app/ui
       # The bundler would otherwise download its tools unpinned (issue #14, PR7-003).
