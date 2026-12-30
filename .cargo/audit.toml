@@ -1,4 +1,4 @@
-# cargo audit (CI job "cargo audit", issue #14 SEC-007).
+# cargo audit (CI job "cargo audit", issue #14 SEC-007, and the daily Audit workflow).
 
 [advisories]
 ignore = [
