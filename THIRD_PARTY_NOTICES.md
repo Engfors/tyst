@@ -979,7 +979,7 @@ limitations under the License.
 
 Used by:
 - [dpi 0.1.2](https://github.com/rust-windowing/winit)
-- [tao 0.37.1](https://github.com/tauri-apps/tao)
+- [tao 0.37.2](https://github.com/tauri-apps/tao)
 
 ```text
 Apache License
@@ -5163,8 +5163,8 @@ SOFTWARE.
 ### MIT License
 
 Used by:
-- [zbus 5.19.0](https://github.com/z-galaxy/zbus/)
-- [zbus_macros 5.19.0](https://github.com/z-galaxy/zbus/)
+- [zbus 5.19.1](https://github.com/z-galaxy/zbus/)
+- [zbus_macros 5.19.1](https://github.com/z-galaxy/zbus/)
 - [zbus_names 4.3.4](https://github.com/z-galaxy/zbus/)
 - [zvariant 5.15.0](https://github.com/z-galaxy/zbus/)
 - [zvariant_derive 5.15.0](https://github.com/z-galaxy/zbus/)
@@ -5709,7 +5709,7 @@ SOFTWARE.
 ### MIT License
 
 Used by:
-- [field-offset 0.3.6](https://github.com/Diggsey/rust-field-offset)
+- [field-offset 0.3.8](https://github.com/Diggsey/rust-field-offset)
 
 ```text
 MIT License
