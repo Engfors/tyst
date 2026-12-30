@@ -260,6 +260,7 @@ export const api = {
   dictationInfo: () => invoke<DictationInfo>("dictation_info"),
   dictationSetupShortcuts: () => invoke<void>("dictation_setup_shortcuts"),
   dictationSetupKeyboard: () => invoke<void>("dictation_setup_keyboard"),
+  openAccessibilitySettings: () => invoke<void>("open_accessibility_settings"),
   meetingPromptAnswer: (start: boolean) => invoke<void>("meeting_prompt_answer", { start }),
   updatesState: () => invoke<UpdateView>("updates_state"),
   updatesCheck: () => invoke<UpdateView>("updates_check"),

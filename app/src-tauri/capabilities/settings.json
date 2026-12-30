@@ -18,6 +18,7 @@
     "allow-models-fetch",
     "allow-models-status",
     "allow-models-verify",
+    "allow-open-accessibility-settings",
     "allow-open-notices",
     "allow-open-transcripts-folder",
     "allow-pick-folder",

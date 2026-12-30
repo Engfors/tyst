@@ -5,6 +5,11 @@ for a version is the text of its GitHub release and of the update notice in Sett
 
 ## Unreleased
 
+Changes
+- macOS: Settings › Dictation shows whether Tyst may paste (the Accessibility permission), with an
+  Allow button and a button that opens System Settings, as KDE has. Onboarding asks for it too,
+  instead of waiting for the first paste.
+
 Security
 - zbus 5.19.2 and zvariant 5.15.2 (RUSTSEC-2026-0724, RUSTSEC-2026-0740, RUSTSEC-2026-0741):
   messages on the D-Bus session bus that Tyst talks to (portals, KWin) could cut it off from the

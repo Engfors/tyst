@@ -72,14 +72,23 @@
   }
 
   async function allowPaste() {
-    status = "Waiting for the desktop's permission dialog…";
+    const mac = view?.platform === "macos";
+    status = mac ? null : "Waiting for the desktop's permission dialog…";
     try {
       await api.dictationSetupKeyboard();
-      status = "Paste access granted.";
+      if (!mac) status = "Paste access granted.";
     } catch (e) {
       status = errorText(e);
     }
     refreshInfo();
+  }
+
+  async function openAccessibility() {
+    try {
+      await api.openAccessibilitySettings();
+    } catch (e) {
+      status = errorText(e);
+    }
   }
 
   async function rebind() {
@@ -269,7 +278,18 @@
             <span class="muted small">Tyst types Ctrl+V for you through the desktop's remote input permission (asked once).</span>
           </div>
         {:else if view.platform === "macos"}
-          <p class="muted small">Pasting needs the Accessibility permission: System Settings › Privacy &amp; Security › Accessibility.</p>
+          <div class="field">
+            <span class="name">Paste access</span>
+            <div class="row">
+              <span class={info?.keyboard_granted ? "ok" : "muted"}>{info?.keyboard_granted ? "Allowed" : "Not allowed yet"}</span>
+              {#if !info?.keyboard_granted}<button onclick={allowPaste}>Allow…</button>{/if}
+              <button onclick={openAccessibility}>Open System Settings</button>
+            </div>
+            <span class="muted small">
+              Tyst presses Cmd+V for you, which needs the Accessibility permission: turn on Tyst under System Settings › Privacy &amp; Security › Accessibility. This line updates by itself.
+              {#if !info?.keyboard_granted}If Tyst is already switched on there, an older version holds the permission: remove Tyst with − and turn it on again.{/if}
+            </span>
+          </div>
         {/if}
         {#if view.platform === "linux"}
           <div class="field">
