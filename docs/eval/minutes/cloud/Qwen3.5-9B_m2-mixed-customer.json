@@ -1,0 +1,13 @@
+{
+ "model": "Qwen3.5-9B-Q4_K_M.gguf",
+ "transcript": "m2-mixed-customer.md",
+ "lang": "sv",
+ "prompt_tokens": 1278,
+ "gen_tokens": 451,
+ "load_s": 2.1,
+ "prefill_s": 33.3,
+ "gen_s": 140.4,
+ "total_s": 175.8,
+ "prefill_tok_s": 38.4,
+ "gen_tok_s": 3.2
+}

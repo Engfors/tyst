@@ -25,3 +25,9 @@ app/src-tauri/gen/
 
 # Python packages (a stray wheel was once committed by accident)
 *.whl
+
+# Minutes eval (eval/minutes)
+eval/minutes/venv/
+eval/minutes/models/
+eval/minutes/out*/
+*.gguf

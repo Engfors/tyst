@@ -1,0 +1,13 @@
+{
+ "model": "gemma-4-E4B-it-Q4_K_M.gguf",
+ "transcript": "m4-long-mixed.md",
+ "lang": "sv",
+ "prompt_tokens": 9330,
+ "gen_tokens": 618,
+ "load_s": 2.3,
+ "prefill_s": 158.7,
+ "gen_s": 145.6,
+ "total_s": 306.6,
+ "prefill_tok_s": 58.8,
+ "gen_tok_s": 4.2
+}

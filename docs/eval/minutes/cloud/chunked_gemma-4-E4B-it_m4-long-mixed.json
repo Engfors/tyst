@@ -1,0 +1,8 @@
+{
+ "model": "gemma-4-E4B-it-Q4_K_M.gguf",
+ "transcript": "m4-long-mixed.md",
+ "mode": "chunked",
+ "chunks": 4,
+ "prompt_tokens_total": 11110,
+ "total_s": 635.1
+}
