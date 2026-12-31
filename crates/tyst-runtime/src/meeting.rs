@@ -198,15 +198,15 @@ impl Meeting {
         let both = [Channel::Me, Channel::Others].iter().all(|c| opts.sources.iter().any(|(s, _)| s == c));
         let reference = (opts.echo_cancellation && both).then(|| Arc::new(EchoReference::default()));
         // A separate reference source feeds the reference on its own; Others then only transcribes.
+        // If it cannot start, Others feeds the reference as before, and the meeting goes on.
         let mut others_feeds_reference = true;
         if let (Some(r), Some(factory)) = (&reference, opts.echo_reference) {
-            others_feeds_reference = false;
             match spawn_reference(factory, r.clone(), shared.clone()) {
-                Ok(t) => meeting.channels.push(t),
-                Err(e) => {
-                    meeting.abort();
-                    return Err(e.into());
+                Ok(t) => {
+                    meeting.channels.push(t);
+                    others_feeds_reference = false;
                 }
+                Err(e) => log::warn!("echo reference capture failed ({e}); cancelling against Others instead"),
             }
         }
         for (channel, factory) in opts.sources {
@@ -1024,6 +1024,25 @@ mod tests {
         let stopped = meeting.stop().unwrap();
         let segs = &stopped.session().segments;
         assert!(segs.iter().any(|s| s.channel == Channel::Others && s.text.starts_with("3.")), "{segs:?}");
+        stopped.discard().unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_failing_echo_reference_falls_back_to_others() {
+        let dir = tmp("failing-reference");
+        let bad: SourceFactory = Box::new(|| Err(CaptureError::NoDevice));
+        let (meeting, _rx) = start_with_reference(
+            &dir,
+            vec![
+                source(Channel::Me, vec![(0.5, false)], Duration::ZERO),
+                source(Channel::Others, vec![(0.5, false), (3.0, true), (1.0, false)], Duration::ZERO),
+            ],
+            Some(bad),
+        );
+        assert_eq!(meeting.channels.len(), 2);
+        let stopped = meeting.stop().unwrap();
+        assert!(stopped.session().segments.iter().any(|s| s.channel == Channel::Others), "Others still transcribes");
         stopped.discard().unwrap();
         let _ = std::fs::remove_dir_all(&dir);
     }

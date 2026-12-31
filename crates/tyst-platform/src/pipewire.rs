@@ -483,10 +483,22 @@ struct AppLinker {
     state: Rc<RefCell<LinkerState>>,
 }
 
+/// How often Tyst tries one link before giving up on it (until the app's ports change).
+const LINK_ATTEMPTS: u32 = 3;
+
 struct LinkerState {
     graph: AppGraph,
     apps: Vec<String>,
-    links: BTreeMap<LinkSpec, pw::link::Link>,
+    /// Links Tyst asked for, with a listener that reports a refused or removed link to `lost`.
+    links: BTreeMap<LinkSpec, (pw::link::Link, pw::proxy::ProxyListener)>,
+    /// Links the server refused or removed; retried on the next reconcile (filled from proxy
+    /// callbacks, which may not borrow the state).
+    lost: Rc<RefCell<Vec<LinkSpec>>>,
+    /// Failed attempts per wanted link.
+    attempts: BTreeMap<LinkSpec, u32>,
+    /// For the proxy callbacks: this state, and the core to relink with.
+    me: std::rc::Weak<RefCell<LinkerState>>,
+    core: pw::core::CoreRc,
     /// Playback nodes bound for their full properties.
     bound: BTreeMap<u32, (pw::node::Node, pw::node::NodeListener)>,
     /// The apps linked last time, for the log.
@@ -496,13 +508,19 @@ struct LinkerState {
 impl AppLinker {
     fn start(core: &pw::core::CoreRc, apps: Vec<String>, own_node_name: String) -> Result<Self, String> {
         let registry = core.get_registry_rc().map_err(|e| e.to_string())?;
-        let state = Rc::new(RefCell::new(LinkerState {
-            graph: AppGraph::new(own_node_name),
-            apps,
-            links: BTreeMap::new(),
-            bound: BTreeMap::new(),
-            linked: Vec::new(),
-        }));
+        let state = Rc::new_cyclic(|me| {
+            RefCell::new(LinkerState {
+                graph: AppGraph::new(own_node_name),
+                apps,
+                links: BTreeMap::new(),
+                lost: Rc::default(),
+                attempts: BTreeMap::new(),
+                me: me.clone(),
+                core: core.clone(),
+                bound: BTreeMap::new(),
+                linked: Vec::new(),
+            })
+        });
         log::info!("system audio: only meeting apps; waiting for one to play");
         let (added, removed) = (state.clone(), state.clone());
         let (core_a, core_r) = (core.clone(), core.clone());
@@ -548,6 +566,7 @@ impl Drop for AppLinker {
     fn drop(&mut self) {
         // Our links go when this client disconnects (they do not linger); drop the proxies first.
         let mut s = self.state.borrow_mut();
+        s.lost.borrow_mut().clear();
         s.links.clear();
         s.bound.clear();
     }
@@ -556,16 +575,33 @@ impl Drop for AppLinker {
 impl LinkerState {
     fn reconcile(&mut self, core: &pw::core::CoreRc) {
         let wanted = self.graph.wanted(&self.apps);
+        // Refused or removed links: forget them, so they are asked for again below.
+        let lost: Vec<LinkSpec> = std::mem::take(&mut *self.lost.borrow_mut());
+        for spec in lost {
+            if self.links.remove(&spec).is_some() && wanted.contains(&spec) {
+                let n = self.attempts.entry(spec).or_insert(0);
+                *n += 1;
+                if *n == LINK_ATTEMPTS {
+                    log::error!(
+                        "system audio: PipeWire refused a meeting app's link {LINK_ATTEMPTS} times; its sound is \
+                         missing from Others until it plays again"
+                    );
+                } else if *n < LINK_ATTEMPTS {
+                    log::warn!("system audio: a meeting app's link was refused or removed, linking it again");
+                }
+            }
+        }
+        self.attempts.retain(|spec, _| wanted.contains(spec));
         let stale: Vec<LinkSpec> = self.links.keys().filter(|l| !wanted.contains(l)).copied().collect();
         for spec in stale {
-            let Some(link) = self.links.remove(&spec) else { continue };
+            let Some((link, _listener)) = self.links.remove(&spec) else { continue };
             // A port that is gone took its links with it; otherwise remove ours on the server.
             if self.graph.ports.contains_key(&spec.out_port) && self.graph.ports.contains_key(&spec.in_port) {
                 let _ = core.destroy_object(link);
             }
         }
         for spec in wanted {
-            if self.links.contains_key(&spec) {
+            if self.links.contains_key(&spec) || self.attempts.get(&spec).is_some_and(|&n| n >= LINK_ATTEMPTS) {
                 continue;
             }
             let props = properties! {
@@ -577,11 +613,45 @@ impl LinkerState {
             };
             match core.create_object::<pw::link::Link>("link-factory", &props) {
                 Ok(link) => {
-                    self.links.insert(spec, link);
+                    let listener = self.watch(spec, &link);
+                    self.links.insert(spec, (link, listener));
                 }
+                // Not sent at all: tried again on the next change in the graph.
                 Err(e) => log::warn!("system audio: linking a meeting app failed: {e}"),
             }
         }
+        self.log_linked();
+    }
+
+    /// Reports a link the server refuses (an error on its proxy) or removes, and relinks.
+    fn watch(&self, spec: LinkSpec, link: &pw::link::Link) -> pw::proxy::ProxyListener {
+        let lose = {
+            let (lost, me) = (self.lost.clone(), self.me.clone());
+            move || {
+                lost.borrow_mut().push(spec);
+                // Proxy events come from the main loop, never while the state is borrowed; if it
+                // is, the next reconcile picks the link up.
+                if let Some(state) = me.upgrade()
+                    && let Ok(mut s) = state.try_borrow_mut()
+                {
+                    let core = s.core.clone();
+                    s.reconcile(&core);
+                }
+            }
+        };
+        let lose = Rc::new(lose);
+        let on_error = lose.clone();
+        pw::proxy::ProxyT::upcast_ref(link)
+            .add_listener_local()
+            .error(move |_, res, message| {
+                log::warn!("system audio: PipeWire refused a link ({res}: {message})");
+                on_error();
+            })
+            .removed(move || lose())
+            .register()
+    }
+
+    fn log_linked(&mut self) {
         let mut linked: Vec<String> = self
             .graph
             .matching(&self.apps)
