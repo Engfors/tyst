@@ -166,9 +166,10 @@
       {:else if view.platform === "macos"}
         <div class="check">
           <button onclick={allowPaste} disabled={paste.state === "running"}>Allow paste</button>
+          <button onclick={() => api.openAccessibilitySettings().catch((e) => (error = errorText(e)))}>Open System Settings</button>
           <span class={`result ${paste.state}`}>{paste.state === "running" ? "Turn on Tyst in System Settings › Privacy & Security › Accessibility…" : paste.detail}</span>
         </div>
-        <p class="muted small">Tyst presses Cmd+V for you, which needs the Accessibility permission. macOS shows a dialog that opens System Settings; turn on Tyst there.</p>
+        <p class="muted small">Tyst presses Cmd+V for you, which needs the Accessibility permission. macOS shows its dialog only once; if it does not appear, use Open System Settings and turn on Tyst there.</p>
       {/if}
     {:else if step === 5 && view}
       <h1>Preferences</h1>

@@ -286,7 +286,7 @@
               <button onclick={openAccessibility}>Open System Settings</button>
             </div>
             <span class="muted small">
-              Tyst presses Cmd+V for you, which needs the Accessibility permission: turn on Tyst under System Settings › Privacy &amp; Security › Accessibility. This line updates by itself.
+              Tyst presses Cmd+V for you, which needs the Accessibility permission: turn on Tyst under System Settings › Privacy &amp; Security › Accessibility. macOS shows the Allow dialog only once; after that, use Open System Settings. This line updates by itself.
               {#if !info?.keyboard_granted}If Tyst is already switched on there, an older version holds the permission: remove Tyst with − and turn it on again.{/if}
             </span>
           </div>
