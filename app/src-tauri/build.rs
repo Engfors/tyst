@@ -35,6 +35,7 @@ const COMMANDS: &[&str] = &[
     "models_status",
     "models_verify",
     "onboarding_finish",
+    "open_accessibility_settings",
     "open_notices",
     "open_path",
     "open_transcripts_folder",

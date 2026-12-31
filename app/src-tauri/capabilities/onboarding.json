@@ -19,6 +19,7 @@
     "allow-models-status",
     "allow-models-verify",
     "allow-onboarding-finish",
+    "allow-open-accessibility-settings",
     "allow-pick-folder"
   ]
 }

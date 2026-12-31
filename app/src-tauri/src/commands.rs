@@ -652,7 +652,8 @@ pub fn dictation_cycle_language(app: AppHandle) {
 #[derive(Serialize)]
 pub struct DictationInfo {
     pub shortcuts: shortcuts::ShortcutStatus,
-    /// Linux: keyboard access for paste was granted before (a restore token is kept).
+    /// Whether Tyst may press the paste keys. Linux (KDE): keyboard access was granted before (a
+    /// restore token is kept). macOS: the Accessibility permission is on for this build.
     pub keyboard_granted: bool,
     pub english_model: bool,
 }
@@ -662,8 +663,34 @@ pub fn dictation_info(app: AppHandle) -> DictationInfo {
     let cfg = app.state::<AppState>().config();
     DictationInfo {
         shortcuts: shortcuts::status(&app),
-        keyboard_granted: cfg.dictation.keyboard_access || cfg.dictation.keyboard_token.is_some(),
+        keyboard_granted: keyboard_granted(&cfg),
         english_model: fetch::installed(&[PARAKEET], &cfg.models_dir()),
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn keyboard_granted(_cfg: &Config) -> bool {
+    // Asked live: macOS can show an old grant as on for a replaced build while the answer is no.
+    tyst_platform::macos_input::trusted(false)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn keyboard_granted(cfg: &Config) -> bool {
+    cfg.dictation.keyboard_access || cfg.dictation.keyboard_token.is_some()
+}
+
+/// macOS: opens System Settings › Privacy & Security › Accessibility.
+#[tauri::command]
+pub fn open_accessibility_settings(app: AppHandle) -> CmdResult {
+    #[cfg(target_os = "macos")]
+    {
+        const URL: &str = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
+        app.opener().open_url(URL, None::<&str>).map_err(|e| e.to_string())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app;
+        Err("Only macOS has an Accessibility setting.".into())
     }
 }
 
@@ -673,7 +700,8 @@ pub fn dictation_setup_shortcuts(app: AppHandle) {
     shortcuts::register(&app);
 }
 
-/// Asks for keyboard access for paste now (Linux: the desktop's consent dialog).
+/// Asks for keyboard access for paste now (KDE: the desktop's consent dialog; macOS: the
+/// Accessibility dialog, which also adds Tyst to that list).
 #[tauri::command]
 pub async fn dictation_setup_keyboard(app: AppHandle) -> CmdResult {
     let keyboard = app.state::<KeyboardToken>();

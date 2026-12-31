@@ -31,6 +31,18 @@
     paste = { state: "running", detail: "" };
     try {
       await api.dictationSetupKeyboard();
+      if (view?.platform === "macos") {
+        // The person switches Tyst on in System Settings after the dialog; wait up to two minutes.
+        for (let i = 0; i < 120; i++) {
+          info = await api.dictationInfo().catch(() => null);
+          if (info?.keyboard_granted) break;
+          await new Promise((r) => setTimeout(r, 1000));
+        }
+        paste = info?.keyboard_granted
+          ? { state: "ok", detail: "Allowed." }
+          : { state: "failed", detail: "Not allowed yet. You can allow it later in Settings › Dictation." };
+        return;
+      }
       paste = { state: "ok", detail: "Allowed." };
     } catch (e) {
       paste = { state: "failed", detail: errorText(e) };
@@ -152,7 +164,12 @@
           <p class="muted small">Your desktop asks once for each: the shortcut keys, and permission for Tyst to press Ctrl+V for you. Change the keys later in System Settings › Keyboard › Shortcuts.</p>
         {/if}
       {:else if view.platform === "macos"}
-        <p class="muted small">Pasting needs the Accessibility permission: System Settings › Privacy &amp; Security › Accessibility. macOS asks the first time Tyst pastes.</p>
+        <div class="check">
+          <button onclick={allowPaste} disabled={paste.state === "running"}>Allow paste</button>
+          <button onclick={() => api.openAccessibilitySettings().catch((e) => (error = errorText(e)))}>Open System Settings</button>
+          <span class={`result ${paste.state}`}>{paste.state === "running" ? "Turn on Tyst in System Settings › Privacy & Security › Accessibility…" : paste.detail}</span>
+        </div>
+        <p class="muted small">Tyst presses Cmd+V for you, which needs the Accessibility permission. macOS shows its dialog only once; if it does not appear, use Open System Settings and turn on Tyst there.</p>
       {/if}
     {:else if step === 5 && view}
       <h1>Preferences</h1>

@@ -113,6 +113,7 @@ fn main() {
             commands::dictation_info,
             commands::dictation_setup_shortcuts,
             commands::dictation_setup_keyboard,
+            commands::open_accessibility_settings,
             commands::meeting_prompt_answer,
             commands::updates_state,
             commands::updates_check,

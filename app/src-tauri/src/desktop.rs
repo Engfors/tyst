@@ -449,6 +449,9 @@ impl Desktop {
 
     /// Asks for keyboard access now (the KDE consent dialog), for onboarding and settings.
     /// Returns the restore token to keep. Hyprland has no such dialog; paste uses its shortcut.
+    /// On macOS this asks for the Accessibility permission: macOS shows its dialog and adds Tyst,
+    /// switched off, to the list in System Settings. Settings shows the answer from
+    /// `dictation_info`, since the person switches it on there after this returns.
     pub async fn setup_keyboard(&self, token: Option<String>) -> Result<Option<String>, String> {
         #[cfg(target_os = "linux")]
         {
@@ -466,7 +469,14 @@ impl Desktop {
             k.open().await.map_err(|e| e.to_string())?;
             Ok(k.restore_token().map(String::from))
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(target_os = "macos")]
+        {
+            if !tyst_platform::macos_input::trusted(false) {
+                tyst_platform::macos_input::trusted(true);
+            }
+            Ok(token)
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         Ok(token)
     }
 }
