@@ -5,6 +5,12 @@ for a version is the text of its GitHub release and of the update notice in Sett
 
 ## Unreleased
 
+Fixes
+- On Hyprland and Omarchy, moving the mouse off the meeting window after stopping no longer saves
+  the transcript before you can name it. Focus follows the mouse there, so the name field lost the
+  keyboard and saved as if you had clicked away. The prompt now stays open until you save, press
+  Escape or the countdown runs out; clicking elsewhere in the window still saves.
+
 Security
 - zbus 5.19.2 and zvariant 5.15.2 (RUSTSEC-2026-0724, RUSTSEC-2026-0740, RUSTSEC-2026-0741):
   messages on the D-Bus session bus that Tyst talks to (portals, KWin) could cut it off from the
