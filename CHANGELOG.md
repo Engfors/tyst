@@ -9,6 +9,8 @@ Security
 - zbus 5.19.2 and zvariant 5.15.2 (RUSTSEC-2026-0724, RUSTSEC-2026-0740, RUSTSEC-2026-0741):
   messages on the D-Bus session bus that Tyst talks to (portals, KWin) could cut it off from the
   bus, exhaust memory or panic.
+- zbus 5.19.3 (RUSTSEC-2026-0752): a deadlock in D-Bus services that add or remove objects while
+  answering calls. Tyst's only service (KWin script replies) does neither, so it was not affected.
 - tao 0.37.2 (RUSTSEC-2026-0717): a null pointer dereference when no X11 display can be opened.
 - field-offset 0.3.8. Upstream yanked 0.3.6.
 

@@ -5163,8 +5163,8 @@ SOFTWARE.
 ### MIT License
 
 Used by:
-- [zbus 5.19.2](https://github.com/z-galaxy/zbus/)
-- [zbus_macros 5.19.2](https://github.com/z-galaxy/zbus/)
+- [zbus 5.19.3](https://github.com/z-galaxy/zbus/)
+- [zbus_macros 5.19.3](https://github.com/z-galaxy/zbus/)
 - [zbus_names 4.3.4](https://github.com/z-galaxy/zbus/)
 - [zvariant 5.15.2](https://github.com/z-galaxy/zbus/)
 - [zvariant_derive 5.15.0](https://github.com/z-galaxy/zbus/)
