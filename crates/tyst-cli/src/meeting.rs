@@ -28,6 +28,10 @@ pub struct MeetingArgs {
     /// Others from system audio (Linux: monitor of the default PipeWire sink; macOS: process tap).
     #[arg(long, conflicts_with = "others")]
     pub system: bool,
+    /// With --system: record only these apps (comma-separated, part of the app's name or binary,
+    /// e.g. `teams,zoom,firefox`), as the app's "Only from meeting apps" setting does.
+    #[arg(long, value_name = "APPS", value_delimiter = ',', requires = "system")]
+    pub only_apps: Vec<String>,
     /// Me from this file, played in real time.
     #[arg(long, value_name = "FILE")]
     pub me: Option<PathBuf>,
@@ -62,7 +66,15 @@ pub fn run(args: MeetingArgs) -> Result<()> {
     if args.mic {
         sources.push((Channel::Me, mic_source()?));
     }
-    if args.system {
+    let mut echo_reference = None;
+    if args.system && !args.only_apps.is_empty() {
+        if !tyst_runtime::sources::FILTERS_APPS {
+            bail!("--only-apps is not supported in this build");
+        }
+        let apps = args.only_apps.clone();
+        sources.push((Channel::Others, tyst_runtime::sources::meeting_apps_audio(apps).ok_or_else(no_system_audio)?));
+        echo_reference = tyst_runtime::sources::meeting_apps_echo_reference();
+    } else if args.system {
         sources.push((Channel::Others, system_source()?));
     }
     if sources.is_empty() {
@@ -78,6 +90,7 @@ pub fn run(args: MeetingArgs) -> Result<()> {
         mode: rt.mode,
         sources,
         echo_cancellation: !args.no_echo_cancellation,
+        echo_reference,
     };
     let meeting = Meeting::start(&rt, opts, tx)?;
     let stop = Arc::new(AtomicBool::new(false));
@@ -124,6 +137,9 @@ pub(crate) fn mic_source() -> Result<SourceFactory> {
 }
 
 fn system_source() -> Result<SourceFactory> {
-    tyst_runtime::sources::system_audio()
-        .ok_or_else(|| anyhow::anyhow!("system audio capture is not available in this build"))
+    tyst_runtime::sources::system_audio().ok_or_else(no_system_audio)
+}
+
+fn no_system_audio() -> anyhow::Error {
+    anyhow::anyhow!("system audio capture is not available in this build")
 }

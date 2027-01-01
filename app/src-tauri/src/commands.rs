@@ -161,7 +161,7 @@ pub struct ConfigView {
     pub default_models_dir: String,
     pub system_audio_supported: bool,
     pub detect_supported: bool,
-    /// Others can be limited to meeting apps (macOS).
+    /// Others can be limited to meeting apps (macOS, Linux with PipeWire).
     pub app_filter_supported: bool,
     pub version: String,
     pub platform: &'static str,
