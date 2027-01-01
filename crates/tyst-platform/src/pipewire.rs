@@ -211,7 +211,7 @@ fn run_stream(
 
     // Meeting apps: follow the registry and keep the links up to date. Dropped before `core`.
     let app_links = match &target {
-        Target::Apps(apps) => Some(AppLinker::start(&core, apps.clone(), node.clone())?),
+        Target::Apps(apps) => Some(AppLinker::start(mainloop.loop_(), &core, apps.clone(), node.clone())?),
         _ => None,
     };
 
@@ -477,10 +477,12 @@ impl AppGraph {
 /// The registry announces a playback node with its `application.name` only; the node is bound
 /// to read its full properties (binary and pid) as well, since browsers and Electron apps all
 /// reach PipeWire through `pipewire-pulse`, whose client objects say little about the app.
-struct AppLinker {
+struct AppLinker<'l> {
     _listener: pw::registry::Listener,
     _registry: pw::registry::RegistryRc,
     state: Rc<RefCell<LinkerState>>,
+    /// Runs a reconcile from the main loop after a link was refused or removed.
+    _relink: pw::channel::AttachedReceiver<'l, ()>,
 }
 
 /// How often Tyst tries one link before giving up on it (until the app's ports change).
@@ -491,35 +493,45 @@ struct LinkerState {
     apps: Vec<String>,
     /// Links Tyst asked for, with a listener that reports a refused or removed link to `lost`.
     links: BTreeMap<LinkSpec, (pw::link::Link, pw::proxy::ProxyListener)>,
-    /// Links the server refused or removed; retried on the next reconcile (filled from proxy
-    /// callbacks, which may not borrow the state).
+    /// Links the server refused or removed, filled from their proxies' callbacks and handled by
+    /// the next reconcile.
     lost: Rc<RefCell<Vec<LinkSpec>>>,
-    /// Failed attempts per wanted link.
-    attempts: BTreeMap<LinkSpec, u32>,
-    /// For the proxy callbacks: this state, and the core to relink with.
-    me: std::rc::Weak<RefCell<LinkerState>>,
-    core: pw::core::CoreRc,
+    /// Asks the main loop for that reconcile. A proxy callback must not reconcile itself: that
+    /// would drop the link's listener, and with it the closure that is running.
+    relink: pw::channel::Sender<()>,
+    retries: Retries,
     /// Playback nodes bound for their full properties.
     bound: BTreeMap<u32, (pw::node::Node, pw::node::NodeListener)>,
     /// The apps linked last time, for the log.
     linked: Vec<String>,
 }
 
-impl AppLinker {
-    fn start(core: &pw::core::CoreRc, apps: Vec<String>, own_node_name: String) -> Result<Self, String> {
+impl<'l> AppLinker<'l> {
+    fn start(
+        loop_: &'l pw::loop_::Loop,
+        core: &pw::core::CoreRc,
+        apps: Vec<String>,
+        own_node_name: String,
+    ) -> Result<Self, String> {
         let registry = core.get_registry_rc().map_err(|e| e.to_string())?;
-        let state = Rc::new_cyclic(|me| {
-            RefCell::new(LinkerState {
-                graph: AppGraph::new(own_node_name),
-                apps,
-                links: BTreeMap::new(),
-                lost: Rc::default(),
-                attempts: BTreeMap::new(),
-                me: me.clone(),
-                core: core.clone(),
-                bound: BTreeMap::new(),
-                linked: Vec::new(),
-            })
+        let (relink_tx, relink_rx) = pw::channel::channel::<()>();
+        let state = Rc::new(RefCell::new(LinkerState {
+            graph: AppGraph::new(own_node_name),
+            apps,
+            links: BTreeMap::new(),
+            lost: Rc::default(),
+            relink: relink_tx,
+            retries: Retries::default(),
+            bound: BTreeMap::new(),
+            linked: Vec::new(),
+        }));
+        let relink = relink_rx.attach(loop_, {
+            let (weak, core) = (Rc::downgrade(&state), core.clone());
+            move |()| {
+                if let Some(state) = weak.upgrade() {
+                    state.borrow_mut().reconcile(&core);
+                }
+            }
         });
         log::info!("system audio: only meeting apps; waiting for one to play");
         let (added, removed) = (state.clone(), state.clone());
@@ -558,11 +570,11 @@ impl AppLinker {
                 s.reconcile(&core_r);
             })
             .register();
-        Ok(Self { _listener: listener, _registry: registry, state })
+        Ok(Self { _listener: listener, _registry: registry, state, _relink: relink })
     }
 }
 
-impl Drop for AppLinker {
+impl Drop for AppLinker<'_> {
     fn drop(&mut self) {
         // Our links go when this client disconnects (they do not linger); drop the proxies first.
         let mut s = self.state.borrow_mut();
@@ -572,26 +584,62 @@ impl Drop for AppLinker {
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum Retry {
+    /// Ask for the link again.
+    Again,
+    /// This failure used up the attempts.
+    GiveUp,
+    /// Already given up on.
+    GaveUp,
+}
+
+/// Failed attempts per wanted link, so a link PipeWire keeps refusing is not asked for forever.
+#[derive(Debug, Default)]
+struct Retries(BTreeMap<LinkSpec, u32>);
+
+impl Retries {
+    fn failed(&mut self, spec: LinkSpec) -> Retry {
+        let n = self.0.entry(spec).or_insert(0);
+        *n += 1;
+        match (*n).cmp(&LINK_ATTEMPTS) {
+            std::cmp::Ordering::Less => Retry::Again,
+            std::cmp::Ordering::Equal => Retry::GiveUp,
+            std::cmp::Ordering::Greater => Retry::GaveUp,
+        }
+    }
+
+    fn given_up(&self, spec: &LinkSpec) -> bool {
+        self.0.get(spec).is_some_and(|&n| n >= LINK_ATTEMPTS)
+    }
+
+    /// Forgets links no longer wanted: when the app's ports come back, it starts afresh.
+    fn keep_only(&mut self, wanted: &BTreeSet<LinkSpec>) {
+        self.0.retain(|spec, _| wanted.contains(spec));
+    }
+}
+
 impl LinkerState {
     fn reconcile(&mut self, core: &pw::core::CoreRc) {
         let wanted = self.graph.wanted(&self.apps);
         // Refused or removed links: forget them, so they are asked for again below.
         let lost: Vec<LinkSpec> = std::mem::take(&mut *self.lost.borrow_mut());
         for spec in lost {
-            if self.links.remove(&spec).is_some() && wanted.contains(&spec) {
-                let n = self.attempts.entry(spec).or_insert(0);
-                *n += 1;
-                if *n == LINK_ATTEMPTS {
-                    log::error!(
-                        "system audio: PipeWire refused a meeting app's link {LINK_ATTEMPTS} times; its sound is \
-                         missing from Others until it plays again"
-                    );
-                } else if *n < LINK_ATTEMPTS {
-                    log::warn!("system audio: a meeting app's link was refused or removed, linking it again");
+            if self.links.remove(&spec).is_none() || !wanted.contains(&spec) {
+                continue;
+            }
+            match self.retries.failed(spec) {
+                Retry::Again => {
+                    log::warn!("system audio: a meeting app's link was refused or removed, linking it again")
                 }
+                Retry::GiveUp => log::error!(
+                    "system audio: PipeWire refused a meeting app's link {LINK_ATTEMPTS} times; its sound is missing \
+                     from Others until it plays again"
+                ),
+                Retry::GaveUp => {}
             }
         }
-        self.attempts.retain(|spec, _| wanted.contains(spec));
+        self.retries.keep_only(&wanted);
         let stale: Vec<LinkSpec> = self.links.keys().filter(|l| !wanted.contains(l)).copied().collect();
         for spec in stale {
             let Some((link, _listener)) = self.links.remove(&spec) else { continue };
@@ -601,7 +649,7 @@ impl LinkerState {
             }
         }
         for spec in wanted {
-            if self.links.contains_key(&spec) || self.attempts.get(&spec).is_some_and(|&n| n >= LINK_ATTEMPTS) {
+            if self.links.contains_key(&spec) || self.retries.given_up(&spec) {
                 continue;
             }
             let props = properties! {
@@ -626,17 +674,10 @@ impl LinkerState {
     /// Reports a link the server refuses (an error on its proxy) or removes, and relinks.
     fn watch(&self, spec: LinkSpec, link: &pw::link::Link) -> pw::proxy::ProxyListener {
         let lose = {
-            let (lost, me) = (self.lost.clone(), self.me.clone());
+            let (lost, relink) = (self.lost.clone(), self.relink.clone());
             move || {
                 lost.borrow_mut().push(spec);
-                // Proxy events come from the main loop, never while the state is borrowed; if it
-                // is, the next reconcile picks the link up.
-                if let Some(state) = me.upgrade()
-                    && let Ok(mut s) = state.try_borrow_mut()
-                {
-                    let core = s.core.clone();
-                    s.reconcile(&core);
-                }
+                let _ = relink.send(());
             }
         };
         let lose = Rc::new(lose);
@@ -773,6 +814,23 @@ mod tests {
         let full = [("application.process.binary", "chrome"), ("application.process.id", "901")];
         g.update_node(71, |k| full.iter().find(|(key, _)| *key == k).map(|(_, v)| v.to_string()));
         assert_eq!(g.matching(&apps(&["chrome"])).into_keys().collect::<Vec<_>>(), vec![71]);
+    }
+
+    #[test]
+    fn retries_a_refused_link_a_few_times_then_gives_up_until_the_app_returns() {
+        let mut r = Retries::default();
+        let (a, b) = (spec(20, 21, 11), spec(20, 22, 12));
+        assert_eq!(r.failed(a), Retry::Again);
+        assert_eq!(r.failed(a), Retry::Again);
+        assert!(!r.given_up(&a));
+        assert_eq!(r.failed(a), Retry::GiveUp);
+        assert!(r.given_up(&a) && !r.given_up(&b));
+        assert_eq!(r.failed(a), Retry::GaveUp);
+        // Still wanted: still given up. Gone (the app stopped), then back: a fresh start.
+        r.keep_only(&[a, b].into_iter().collect());
+        assert!(r.given_up(&a));
+        r.keep_only(&[b].into_iter().collect());
+        assert!(!r.given_up(&a));
     }
 
     #[test]
